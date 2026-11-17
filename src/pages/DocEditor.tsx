@@ -135,6 +135,12 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
       <PageHeader title={`${isQ ? 'Quotation' : 'Invoice'} ${doc.number ?? '(new)'}`}>
         <StatusBadge status={doc.status} />
       </PageHeader>
+      {isQ && !pkg && !dis && (
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+          <span>This quotation is in the itemized (invoice-style) layout.</span>
+          <Button onClick={() => set({ pkg: { ...newPackage(), total: Math.round(t.grandTotal / 100) } })}>Switch to rate-quotation format</Button>
+        </div>
+      )}
       {!isQ && qNo && <p className="mb-3 text-sm text-slate-600">Against quotation {qNo}</p>}
       {locked && <p className="mb-3 rounded bg-amber-50 p-2 text-sm text-amber-800">This document is locked{isQ ? ' (converted to an invoice)' : ' (issued)'} and cannot be edited.</p>}
 
