@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar Quotation Generator - Krishna Enterprises</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f7fa;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        header {
+            background: linear-gradient(135deg, #2c5aa0, #1a3a70);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            padding: 25px;
+        }
+        .form-section, .result-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .section-title {
+            color: #2c5aa0;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            padding: 12px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .generate-btn { background: #2c5aa0; color: white; }
+        .save-btn { background: #4CAF50; color: white; }
+        .clear-btn { background: #f44336; color: white; }
+        .quotation-display {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 20px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Solar Quotation Generator</h1>
+            <p>Professional Solar Solutions for Krishna Enterprises</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="form-section">
+                <h2 class="section-title">Customer Information</h2>
+                <div class="form-group">
+                    <label for="customerName">Customer Name *</label>
+                    <input type="text" id="customerName" placeholder="Enter customer name">
+                </div>
+                
+                <div class="form-group">
+                    <label for="customerAddress">Customer Address</label>
+                    <textarea id="customerAddress" placeholder="Enter full address"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="installationLocation">Installation Location</label>
+                    <input type="text" id="installationLocation" placeholder="Enter installation location">
+                </div>
+                
+                <h2 class="section-title">Product Information</h2>
+                <div class="form-group">
+                    <label for="panelType">Panel Type</label>
+                    <select id="panelType">
+                        <option value="Monocrystalline">Monocrystalline</option>
+                        <option value="Polycrystalline" selected>Polycrystalline</option>
+                        <option value="Thin Film">Thin Film</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="numPanels">Number of Panels *</label>
+                    <input type="number" id="numPanels" min="1" value="10">
+                </div>
+                
+                <button class="generate-btn" onclick="generateQuotation()">Generate Quotation</button>
+                <button class="save-btn" onclick="saveQuotation()">Save Quotation</button>
+                <button class="clear-btn" onclick="clearAll()">Clear All</button>
+            </div>
+            
+            <div class="result-section">
+                <h2 class="section-title">Generated Quotation</h2>
+                <div class="quotation-display" id="quotationDisplay">
+                    Your generated quotation will appear here...
+                </div>
+            </div>
+    <script>
+        // Sample data for demonstration
+        const BUSINESS_NAME = "Krishna Enterprises";
+        const OWNER_NAME = "Vanita Tanaji Pingle";
+        const GST_NUMBER = "27BXRPP6689M1Z3";
+        const PRICING = {
+            "Monocrystalline": 3500,
+            "Polycrystalline": 3000,
+            "Thin Film": 2500
+        };
+        const INSTALLATION_COST_PER_PANEL = 1500;
+        const GST_RATE = 0.18;
+        
+        function generateQuotation() {
+            // Get form values
+            const customerName = document.getElementById('customerName').value.trim();
+            const customerAddress = document.getElementById('customerAddress').value.trim();
+            const installationLocation = document.getElementById('installationLocation').value.trim();
+            const panelType = document.getElementById('panelType').value;
+            const numPanels = parseInt(document.getElementById('numPanels').value);
+            
+            // Validate input
+            if (!customerName) {
+                alert("Please enter customer name");
+                return;
+            }
+            
+            if (isNaN(numPanels) || numPanels <= 0) {
+                alert("Please enter a valid number of panels");
+                return;
+            }
+            
+            // Calculate costs
+            const panelCost = PRICING[panelType] * numPanels;
+            const installationCost = INSTALLATION_COST_PER_PANEL * numPanels;
+            const subtotal = panelCost + installationCost;
+            const taxAmount = subtotal * GST_RATE;
+            const totalCost = subtotal + taxAmount;
+            
+            // Generate quotation
+            const quotationNo = "SQ-" + new Date().toISOString().substr(0, 10).replace(/-/g, '') + "-" + Math.floor(Math.random() * 10000);
+            const currentDate = new Date().toLocaleDateString('en-GB');
+            
+            let quotationText = `============================================================
+          ${BUSINESS_NAME}
+           ${OWNER_NAME}
+      Registration No: ${GST_NUMBER}
+============================================================
+
+QUOTATION NO: ${quotationNo}
+DATE: ${currentDate}
+
+TO:
+${customerName}
+${customerAddress}
+
+SUBJECT: Solar Panel Installation Quotation
+
+PRODUCT DETAILS:
+----------------
+Panel Type: ${panelType}
+Number of Panels: ${numPanels}
+Installation Location: ${installationLocation}
+
+COST BREAKDOWN:
+---------------
+Panel Cost: ₹${panelCost.toLocaleString('en-IN')}
+Installation Cost: ₹${installationCost.toLocaleString('en-IN')}
+Subtotal: ₹${subtotal.toLocaleString('en-IN')}
+GST (${GST_RATE * 100}%): ₹${taxAmount.toLocaleString('en-IN')}
+Total Cost: ₹${totalCost.toLocaleString('en-IN')}
+
+============================================================
+Thank you for your interest in our solar panel installation services.
+This quotation is valid for 30 days from the date of issue.
+
+For any queries, please contact us at:
+Phone: +91 XXXXXXXXXX
+Email: info@krishnaenterprises.com
+============================================================`;
+            
+            // Display quotation
+            document.getElementById('quotationDisplay').textContent = quotationText;
+        }
+        
+        function saveQuotation() {
+            const quotationText = document.getElementById('quotationDisplay').textContent;
+            if (quotationText.includes("Your generated quotation will appear here")) {
+                alert("Please generate a quotation first");
+                return;
+            }
+            
+            // Create download link
+            const blob = new Blob([quotationText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'solar_quotation.txt';
+            document.body.appendChild(a);
+            a.click();
+            
+            // Clean up
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
+        }
+        
+        function clearAll() {
+            document.getElementById('customerName').value = '';
+            document.getElementById('customerAddress').value = '';
+            document.getElementById('installationLocation').value = '';
+            document.getElementById('panelType').value = 'Polycrystalline';
+            document.getElementById('numPanels').value = '10';
+            document.getElementById('quotationDisplay').textContent = 'Your generated quotation will appear here...';
+        }
+        
+        // Initialize with sample data
+        window.onload = function() {
+            document.getElementById('customerName').value = 'John Smith';
+            document.getElementById('customerAddress').value = '123 Main Street, Anytown';
+            document.getElementById('installationLocation').value = 'Residential Property';
+        };
+    </script>

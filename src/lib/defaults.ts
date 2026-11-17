@@ -1,0 +1,116 @@
+import type { Doc, DocKind, Package, Settings } from './types'
+
+export const INDIAN_STATES = [
+  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat',
+  'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh',
+  'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab',
+  'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh',
+  'Uttarakhand', 'West Bengal', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Chandigarh',
+  'Puducherry', 'Dadra and Nagar Haveli and Daman and Diu', 'Lakshadweep',
+  'Andaman and Nicobar Islands',
+]
+
+// Values taken from the existing sample invoice. Editable in Settings.
+export const DEFAULT_SETTINGS: Settings = {
+  businessName: 'Krushna Enterprises',
+  address: 'GANESH NAGAR, MAHALE GARDEN, MAKHMALABAD, NASHIK - 422003',
+  phone: '+91-9922815952',
+  email: 'vanitapingle1234@gmail.com',
+  gstin: '27BXRPP6689M1Z3',
+  tagline: 'Dealer of stabilizers and solar home lights, deals in rooftop solar projects and all type of solar enquiries',
+  state: 'Maharashtra',
+  bankName: 'Bank Of India',
+  bankAccount: '080810110000150',
+  ifsc: 'BKID0000808',
+  bankBranch: '',
+  declaration:
+    'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
+  quotationTerms: '',
+  invoicePrefix: 'INV',
+  quotationPrefix: 'QT',
+}
+
+export const today = (): string => new Date().toLocaleDateString('en-CA')
+
+export function newDoc(kind: DocKind, s: Settings): Doc {
+  const now = new Date().toISOString()
+  return {
+    id: crypto.randomUUID(),
+    kind,
+    number: null,
+    date: today(),
+    validUntil: '',
+    status: 'draft',
+    customerId: null,
+    billTo: { name: '', address: '', gstin: '' },
+    shipTo: { name: '', address: '', gstin: '' },
+    placeOfSupply: s.state,
+    lines: [],
+    finalAmount: null,
+    notes: '',
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+export const DEFAULT_INTRO =
+  'With reference to your requirement for the proposed solar project, we are pleased to submit our rate quotation for your kind consideration. We have been working in the solar field for the past 20 years and have gained extensive knowledge and experience in solar projects. We have a team of technically qualified and experienced professionals to undertake the proposed work. We assure you of providing quality materials, professional workmanship, and reliable services as per the project requirements and applicable standards.'
+
+// Dropdown choices. Add a brand here to make it appear in the quotation form.
+export const PANEL_MAKES = ['Waaree', 'Tata', 'Redren', 'Adani']
+export const INVERTER_MAKES = ['SOLARYAAN']
+export const CABLE_MAKES = ['POLYCAB']
+export const PANEL_WATTS = [440, 450, 535, 540, 545, 550, 555, 575, 580, 585, 590, 600, 610, 620, 650, 670, 700]
+
+const trimNum = (n: number) => String(Number(n.toFixed(2)))
+const dash = (v: string | number) => (v ? String(v) : '–')
+
+/** Panels needed to reach at least `kw` with panels of `watt` W (e.g. 20 kW / 600 W -> 34). */
+export const panelsFor = (kw: number, watt: number): number => (kw > 0 && watt > 0 ? Math.ceil((kw * 1000) / watt - 1e-9) : 0)
+
+/** Regenerates the equipment tables, capacity line and subject from the configuration fields. */
+export function applyConfig(p: Package): Package {
+  const kit = p.kw > 0 ? trimNum(p.kw) : '–'
+  const dc = p.panelCount > 0 && p.panelWatt > 0 ? trimNum((p.panelCount * p.panelWatt) / 1000) : '–'
+  const type = p.dcr ? 'DCR' : 'Non-DCR'
+  const watt = p.panelWatt > 0 ? `${p.panelWatt}W` : '–'
+  const accessories = p.accessories.map((r) =>
+    r.id === 'acc-panels' ? { ...r, item: `${dash(p.panelCount)} Nos. ${type} ${watt} solar panels`, make: dash(p.panelMake) }
+    : r.id === 'acc-inv' ? { ...r, item: `1 No. ${kit} KW inverter`, make: dash(p.inverterMake) }
+    : r.id === 'acc-wiring' ? { ...r, make: dash(p.cableMake) } : r)
+  return {
+    ...p,
+    subject: `Submission of rate quotation for ${kit} kW solar system`,
+    kit: [
+      { id: 'kit-panels', item: `${kit} KW Solar Kit (${type} Panel ${watt})`, qty: '1', panels: dash(p.panelCount), total: `${dc} KW`, make: dash(p.panelMake) },
+      { id: 'kit-inv', item: `${kit} KW Inverter`, qty: '1', panels: '–', total: `${kit} KW`, make: dash(p.inverterMake) },
+    ],
+    capacityNote: `Total solar panel & inverter capacity: ${kit} KW`,
+    accessories,
+  }
+}
+
+export function newPackage(): Package {
+  const id = () => crypto.randomUUID()
+  return applyConfig({
+    kw: 0, panelWatt: 0, panelMake: '', dcr: false, panelCount: 0, inverterMake: '', cableMake: '',
+    subject: '',
+    reference: '',
+    intro: DEFAULT_INTRO,
+    kit: [],
+    capacityNote: '',
+    accessories: [
+      { id: 'acc-panels', item: '', make: '', amount: 'Included' },
+      { id: 'acc-inv', item: '', make: '', amount: 'Included' },
+      { id: 'acc-wiring', item: 'Wiring', make: '', amount: 'Included' },
+      { id: id(), item: 'ACDB & DCDB – set', make: '–', amount: 'Included' },
+      { id: id(), item: 'Lightning Arrester (L.A)', make: '–', amount: 'Included' },
+      { id: id(), item: 'Earthing rod with bag', make: '–', amount: 'Included' },
+      { id: id(), item: 'Fabrication structure', make: 'Custom', amount: 'As required' },
+      { id: id(), item: 'Installation and labor charges', make: '–', amount: 'As per standards' },
+    ],
+    paymentTerms: '40% to be paid in advance for material and equipment delivery.',
+    total: 0,
+    gstRate: 12,
+  })
+}

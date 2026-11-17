@@ -1,0 +1,44 @@
+import { writeFileSync } from 'node:fs'
+import { renderToBuffer } from '@react-pdf/renderer'
+import { expect, it } from 'vitest'
+import DocumentPdf from './DocumentPdf'
+import { DEFAULT_SETTINGS, applyConfig, newPackage, panelsFor } from '../lib/defaults'
+import { computeTotals } from '../lib/totals'
+import type { Doc, Line } from '../lib/types'
+
+const L = (description: string, hsn: string, qty: number, rate: number, gstRate: number): Line =>
+  ({ id: description, description, hsn, unit: 'Nos', qty, rate, gstRate })
+
+const lines = [
+  L('Redren 540W Mono DCR Solar Module', '85414300', 6, 17500, 12), L('Cathode Power Solar Inverter', '85044090', 1, 24500, 12),
+  L('ACDB & DCDB', '85381090', 2, 1950, 18), L('Solar Net Meter / Gen Meter', '90283010', 2, 2250, 18),
+  L('Cu 6 SQ mm Copper Cable', '85446020', 120, 49.166667, 18), L('Cu Flex 2.5 SQ mm Cable', '85446020', 250, 20.764, 18),
+  L('DC Cable', '85446090', 100, 32.38, 18), L('Solar Structure', '73089090', 140, 124.092857, 18),
+]
+const party = { name: 'Purushottam Rajaram Sonawane', address: 'RNOS Sarvadnya RH, S.No. 243, Plot No. 37-38, Ras-Meri Link Road, Nashik - 422003', gstin: '' }
+
+it('renders the sample invoice to a PDF', async () => {
+  const t = computeTotals(lines, 'intra', 192000)
+  expect(t.grandTotal).toBe(19200000)
+  expect(t.words).toBe('One Lakh Ninety-Two Thousand Only')
+  const doc: Doc = { id: 'x', kind: 'invoice', number: 'INV-2025-26-001', date: '2025-10-18', validUntil: '', status: 'issued',
+    customerId: null, billTo: party, shipTo: party, placeOfSupply: 'Maharashtra', lines, finalAmount: 192000, notes: '', createdAt: '', updatedAt: '' }
+  const buf = await renderToBuffer(<DocumentPdf doc={doc} company={DEFAULT_SETTINGS} totals={t} />)
+  expect(buf.subarray(0, 4).toString()).toBe('%PDF')
+  if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, buf)
+})
+
+it('renders the 20 kW rate quotation (Rs 9,65,000 inclusive of GST)', async () => {
+  const pkg = { ...applyConfig({ ...newPackage(), kw: 20, panelWatt: 600, panelCount: panelsFor(20, 600), panelMake: 'Waaree', inverterMake: 'SOLARYAAN', cableMake: 'POLYCAB' }), total: 965000, reference: 'Your Letter No. RFO/Quotation/751 (Dated: 24/08/2026)' }
+  const rate = Number((965000 / 1.12).toFixed(6))
+  const lines = [{ id: 'a', description: 'Solar power system', hsn: '8541', unit: 'Nos', qty: 1, rate, gstRate: 12 }]
+  const t = computeTotals(lines, 'intra', 965000)
+  expect(t.grandTotal).toBe(96500000)
+  expect(t.words).toBe('Nine Lakh Sixty-Five Thousand Only')
+  const doc: Doc = { id: 'q', kind: 'quotation', number: 'QT-2026-27-001', date: '2026-09-16', validUntil: '', status: 'draft', customerId: null,
+    billTo: { name: 'Range Forest Officer', address: 'Untwadi, Nashik - 422008', gstin: '' }, shipTo: { name: '', address: '', gstin: '' },
+    placeOfSupply: 'Maharashtra', lines, finalAmount: 965000, notes: '', pkg, createdAt: '', updatedAt: '' }
+  const buf = await renderToBuffer(<DocumentPdf doc={doc} company={DEFAULT_SETTINGS} totals={t} />)
+  expect(buf.subarray(0, 4).toString()).toBe('%PDF')
+  if (process.env.PDF_OUT2) writeFileSync(process.env.PDF_OUT2, buf)
+})

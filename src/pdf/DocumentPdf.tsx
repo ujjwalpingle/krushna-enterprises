@@ -1,0 +1,199 @@
+import { Document, Font, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import type { Doc, Settings } from '../lib/types'
+import { fmtPaise, fmtQty, type Totals } from '../lib/totals'
+
+Font.registerHyphenationCallback((w) => [w]) // never split words across lines
+
+const S = StyleSheet.create({
+  page: { fontFamily: 'Times-Roman', fontSize: 10.5, paddingTop: 40, paddingBottom: 60, paddingHorizontal: 42 },
+  c: { textAlign: 'center' }, b: { fontFamily: 'Times-Bold' },
+  row: { flexDirection: 'row', borderBottomWidth: 0.7, borderLeftWidth: 0.7, borderRightWidth: 0.7, borderColor: '#000' },
+  cell: { padding: 3, borderLeftWidth: 0.7, borderColor: '#000' },
+})
+const W = { sr: '8%', desc: '44%', hsn: '16%', qty: '10%', amt: '22%' }
+
+function SumRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <View style={S.row} wrap={false}>
+      <Text style={[{ width: W.sr, padding: 3 }, { width: '78%', textAlign: 'right', padding: 3 }, bold ? S.b : {}]}>{label}</Text>
+      <Text style={[S.cell, { width: '22%', textAlign: 'right' }, bold ? S.b : {}]}>{value}</Text>
+    </View>
+  )
+}
+
+const up = (x: string) => x.toUpperCase()
+const dmy = (d: string) => d.split('-').reverse().join('-')
+const B = { borderWidth: 0.7, borderColor: '#000' }
+
+function Grid({ widths, head, rows, boldLast }: { widths: string[]; head: string[]; rows: string[][]; boldLast?: boolean }) {
+  const cell = (w: string, i: number, bold?: boolean, last?: boolean) => ({ width: w, padding: 4, textAlign: (i === 0 ? 'center' : 'left') as 'center' | 'left', borderLeftWidth: i ? 0.7 : 0, borderColor: '#000', fontFamily: bold ? 'Times-Bold' : 'Times-Roman', ...(last ? {} : {}) })
+  return (
+    <View style={{ ...B, marginTop: 6 }}>
+      <View style={{ flexDirection: 'row', borderBottomWidth: 0.7 }} wrap={false}>
+        {head.map((h, i) => <Text key={h} style={cell(widths[i], i, true)}>{up(h)}</Text>)}
+      </View>
+      {rows.map((r, ri) => (
+        <View key={ri} style={{ flexDirection: 'row', borderBottomWidth: ri === rows.length - 1 ? 0 : 0.7 }} wrap={false}>
+          {r.map((c, i) => <Text key={i} style={cell(widths[i], i, boldLast && ri === rows.length - 1)}>{c}</Text>)}
+        </View>
+      ))}
+    </View>
+  )
+}
+
+function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Settings; totals: Totals }) {
+  const p = doc.pkg!
+  const total = new Intl.NumberFormat('en-IN').format(Math.round(t.grandTotal / 100))
+  return (
+    <Document title={`Quotation ${doc.number ?? ''}`}>
+      <Page size="A4" style={S.page}>
+        <Text style={[S.c, S.b, { fontSize: 17 }]}>{up(c.businessName)}</Text>
+        <Text style={[S.c, { marginTop: 3 }]}>{up(c.address)}</Text>
+        <Text style={S.c}>PHONE: {c.phone}    EMAIL: {c.email}</Text>
+        <Text style={[S.c, S.b]}>GSTIN: {c.gstin}</Text>
+        <Text style={[S.c, S.b, { marginTop: 6 }]}>{up(c.tagline)}</Text>
+        <View style={{ borderBottomWidth: 0.7, marginTop: 8, marginBottom: 12 }} />
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={S.b}>TO,</Text>
+          <Text style={S.b}>DATE: {dmy(doc.date)}</Text>
+        </View>
+        <Text style={S.b}>{doc.billTo.name}</Text>
+        {doc.billTo.address ? <Text style={S.b}>{doc.billTo.address}</Text> : null}
+        {doc.billTo.gstin ? <Text style={S.b}>GSTIN: {doc.billTo.gstin}</Text> : null}
+
+        <Text style={[S.b, { marginTop: 12 }]}>SUB:- {up(p.subject)}</Text>
+        {p.reference ? <Text style={[S.b, { marginTop: 4 }]}>Reference No: {p.reference}</Text> : null}
+        <Text style={{ marginTop: 10 }}>SIR,</Text>
+        <Text style={{ marginTop: 3, lineHeight: 1.2, textAlign: 'justify' }}>{up(p.intro)}</Text>
+
+        <Grid widths={['9%', '31%', '13%', '15%', '14%', '18%']} head={['Sr. No.', 'Solar kit / equipment', 'Qty', 'Panels', 'Total', 'Make']}
+          rows={p.kit.map((r, i) => [String(i + 1), r.item, r.qty, r.panels, r.total, r.make])} />
+        {p.capacityNote ? <Text style={[S.b, { marginTop: 10 }]}>{up(p.capacityNote)}</Text> : null}
+
+        <Grid widths={['8%', '42%', '25%', '25%']} head={['Sr. No.', 'Accessories, cables & wiring', 'Make', 'Amount']}
+          rows={[...p.accessories.map((r, i) => [String(i + 1), r.item, r.make, r.amount]), ['', 'FINAL TOTAL – Inclusive of all applicable GST', '', `${total}/-`]]} boldLast />
+        <Text style={{ marginTop: 6 }}><Text style={S.b}>Amount in words: </Text>{t.words}.</Text>
+
+        <View wrap={false} style={{ marginTop: 14 }}>
+          <Text style={S.b}>PAYMENT TERMS</Text>
+          <Text style={{ marginTop: 3 }}>1. {p.paymentTerms}</Text>
+          {c.quotationTerms ? <Text style={{ marginTop: 3 }}>{c.quotationTerms}</Text> : null}
+          {doc.validUntil ? <Text style={{ marginTop: 3 }}>This quotation is valid until {dmy(doc.validUntil)}.</Text> : null}
+          {doc.notes ? <Text style={{ marginTop: 3 }}>{doc.notes}</Text> : null}
+        </View>
+
+        <View wrap={false} style={{ marginTop: 14, width: '60%' }}>
+          <View style={B}>
+            <Text style={[S.b, { textAlign: 'center', padding: 3, borderBottomWidth: 0.7 }]}>BANK DETAILS</Text>
+            {([['Bank Name', c.bankName], ['A/C', c.bankAccount], ['IFSC', c.ifsc], ...(c.bankBranch ? [['Branch', c.bankBranch]] : [])] as string[][]).map(([k, v], i, a) => (
+              <View key={k} style={{ flexDirection: 'row', borderBottomWidth: i === a.length - 1 ? 0 : 0.7 }}>
+                <Text style={[S.b, { width: '35%', padding: 3 }]}>{k}</Text><Text style={{ padding: 3, borderLeftWidth: 0.7 }}>{v}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View wrap={false} style={{ marginTop: 22 }}>
+          <Text style={S.b}>FOR {up(c.businessName)}</Text>
+          <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 34 }} />
+          <Text style={S.b}>AUTHORISED SIGNATORY</Text>
+        </View>
+
+        <Text fixed style={{ position: 'absolute', bottom: 24, right: 42, fontSize: 9 }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+      </Page>
+    </Document>
+  )
+}
+
+export default function DocumentPdf({ doc, company: c, totals: t }: { doc: Doc; company: Settings; totals: Totals }) {
+  if (doc.pkg) return <PackagePdf doc={doc} company={c} totals={t} />
+  const inv = doc.kind === 'invoice'
+  const pct = (n: number) => `${Number(n.toFixed(2))}%`
+  const contact = `Phone: ${c.phone}    Email: ${c.email}`
+  return (
+    <Document title={`${inv ? 'Tax Invoice' : 'Quotation'} ${doc.number ?? ''}`}>
+      <Page size="A4" style={S.page}>
+        <Text style={[S.c, S.b, { fontSize: 20 }]}>{inv ? 'TAX INVOICE' : 'QUOTATION'}</Text>
+        <Text style={[S.c, S.b, { fontSize: 17 }]}>{c.businessName}</Text>
+        <Text style={S.c}>{c.address}</Text>
+        <Text style={S.c}>{contact}</Text>
+        <Text style={S.c}>GSTIN: {c.gstin}</Text>
+        <View style={{ borderBottomWidth: 0.7, marginVertical: 10 }} />
+
+        {([[inv ? 'Invoice No.:' : 'Quotation No.:', doc.number ?? ''], [inv ? 'Invoice Date:' : 'Date:', doc.date.split('-').reverse().join('-')],
+          ...(doc.validUntil ? [['Valid Until:', doc.validUntil.split('-').reverse().join('-')]] : []),
+          ['Place of Supply:', doc.placeOfSupply]] as string[][]).map(([k, v]) => (
+          <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={S.b}>{k}</Text><Text>{v}</Text>
+          </View>
+        ))}
+
+        <View style={{ flexDirection: 'row', marginTop: 10, marginBottom: 10 }}>
+          <View style={{ width: '50%', paddingRight: 8 }}>
+            <Text style={S.b}>Bill To:</Text><Text>{doc.billTo.name}</Text><Text>{doc.billTo.address}</Text>
+            {doc.billTo.gstin ? <Text>GSTIN: {doc.billTo.gstin}</Text> : null}
+          </View>
+          <View style={{ width: '50%' }}>
+            <Text style={S.b}>Ship To:</Text><Text>{doc.shipTo.name}</Text><Text>{doc.shipTo.address}</Text>
+          </View>
+        </View>
+
+        <View style={[S.row, S.b, { borderTopWidth: 0.7 }]} wrap={false}>
+          <Text style={[{ width: W.sr, padding: 3, textAlign: 'center' }]}>Sr. No</Text>
+          <Text style={[S.cell, { width: W.desc }]}>Description of Goods</Text>
+          <Text style={[S.cell, { width: W.hsn, textAlign: 'center' }]}>HSN/SAC</Text>
+          <Text style={[S.cell, { width: W.qty, textAlign: 'center' }]}>Qty</Text>
+          <Text style={[S.cell, { width: W.amt, textAlign: 'right' }]}>Amount (INR)</Text>
+        </View>
+
+        {t.groups.map((g, gi) => (
+          <View key={gi}>
+            {g.lines.map((l) => (
+              <View key={l.serial} style={S.row} wrap={false}>
+                <Text style={{ width: W.sr, padding: 3, textAlign: 'center' }}>{l.serial}</Text>
+                <Text style={[S.cell, { width: W.desc }]}>{l.description}</Text>
+                <Text style={[S.cell, { width: W.hsn, textAlign: 'center' }]}>{l.hsn}</Text>
+                <Text style={[S.cell, { width: W.qty, textAlign: 'center' }]}>{fmtQty(l.qty)}</Text>
+                <Text style={[S.cell, { width: W.amt, textAlign: 'right' }]}>{fmtPaise(l.amount)}</Text>
+              </View>
+            ))}
+            {t.supply === 'intra' ? (
+              <>
+                <SumRow label={`CGST @ ${pct(g.gstRate / 2)}`} value={fmtPaise(g.cgst)} />
+                <SumRow label={`SGST @ ${pct(g.gstRate / 2)}`} value={fmtPaise(g.sgst)} />
+              </>
+            ) : (
+              <SumRow label={`IGST @ ${pct(g.gstRate)}`} value={fmtPaise(g.igst)} />
+            )}
+            <SumRow bold label={`SUB TOTAL ${gi + 1}`} value={fmtPaise(g.subtotal)} />
+          </View>
+        ))}
+        <SumRow bold label="Total" value={fmtPaise(t.total)} />
+        <SumRow label="Round Off" value={fmtPaise(t.roundOff)} />
+        <SumRow bold label="Grand Total (INR)" value={fmtPaise(t.grandTotal)} />
+
+        <Text style={{ marginTop: 10 }}><Text style={S.b}>Amount Chargeable (in words): </Text>{t.words}.</Text>
+        {inv && c.declaration ? <Text style={{ marginTop: 10 }}><Text style={S.b}>Declaration: </Text>{c.declaration}</Text> : null}
+        {!inv && c.quotationTerms ? <Text style={{ marginTop: 10 }}><Text style={S.b}>Terms: </Text>{c.quotationTerms}</Text> : null}
+        {doc.notes ? <Text style={{ marginTop: 10 }}><Text style={S.b}>Notes: </Text>{doc.notes}</Text> : null}
+
+        <View wrap={false} style={{ marginTop: 12 }}>
+          <Text style={S.b}>Bank Details:</Text>
+          <Text>Bank Name: {c.bankName}</Text><Text>A/C: {c.bankAccount}</Text><Text>IFSC: {c.ifsc}</Text>
+          {c.bankBranch ? <Text>Branch: {c.bankBranch}</Text> : null}
+        </View>
+        <View wrap={false} style={{ marginTop: 24, alignItems: 'flex-end' }}>
+          <Text style={S.b}>Authorised Signatory</Text>
+          <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
+        </View>
+        {inv && <Text style={{ fontSize: 8.5, marginTop: 14 }}>This is a computer-generated invoice and does not require a signature.</Text>}
+
+        <View fixed style={{ position: 'absolute', bottom: 24, left: 42, right: 42, flexDirection: 'row', justifyContent: 'space-between', fontSize: 9 }}>
+          <Text>For queries: {c.phone} | {c.email}</Text>
+          <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+        </View>
+      </Page>
+    </Document>
+  )
+}

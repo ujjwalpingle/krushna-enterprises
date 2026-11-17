@@ -1,0 +1,308 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { allocateNumber, customersRepo, docsRepo, getSettings, newId, productsRepo } from '../lib/storage'
+import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, PANEL_MAKES, PANEL_WATTS, applyConfig, newDoc, newPackage, panelsFor, today } from '../lib/defaults'
+import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
+import { Button, Field, Modal, NumInput, PageHeader, SectionTitle, StatusBadge, inputCls } from '../components/ui'
+import type { Customer, Doc, DocKind, Line, Product, Settings } from '../lib/types'
+
+/** A rate quotation keeps one priced line (lump sum split into taxable + GST) so totals and invoicing work as usual. */
+function withPkgLines(d: Doc): Doc {
+  if (!d.pkg) return d
+  const g = d.pkg.gstRate
+  const rate = Number((d.pkg.total / (1 + g / 100)).toFixed(6))
+  return {
+    ...d, finalAmount: d.pkg.total,
+    lines: [{ id: d.lines[0]?.id ?? newId(), description: 'Solar power system – supply, installation & commissioning', hsn: '8541', unit: 'Nos', qty: 1, rate, gstRate: g }],
+  }
+}
+
+const blankLine = (description = ''): Line => ({ id: newId(), description, hsn: '', unit: 'Nos', qty: 1, rate: 0, gstRate: 18 })
+
+export default function DocEditor({ kind }: { kind: DocKind }) {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const [doc, setDoc] = useState<Doc | null>(null)
+  const [s, setS] = useState<Settings | null>(null)
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [msg, setMsg] = useState('')
+  const [sp] = useSearchParams()
+  const [newCust, setNewCust] = useState<Customer | null>(null)
+  const [qNo, setQNo] = useState('')
+  const isQ = kind === 'quotation'
+
+  useEffect(() => {
+    (async () => {
+      const st = await getSettings()
+      setS(st); setCustomers(await customersRepo.list()); setProducts(await productsRepo.list())
+      const custs = await customersRepo.list()
+      if (id && id !== 'new') {
+        const d = (await docsRepo.get(id)) ?? null
+        setDoc(d)
+        setQNo(d?.quotationId ? ((await docsRepo.get(d.quotationId))?.number ?? '') : '')
+        return
+      }
+      const d = newDoc(kind, st)
+      if (kind === 'quotation') d.pkg = newPackage()
+      const c = custs.find((x) => x.id === sp.get('customer'))
+      if (c) {
+        const party = { name: c.name, address: c.address, gstin: c.gstin }
+        Object.assign(d, { customerId: c.id, billTo: party, shipTo: { ...party }, placeOfSupply: c.state || st.state })
+      }
+      setDoc(d)
+    })()
+  }, [id, kind, sp])
+
+  if (!doc || !s) return <p className="text-slate-500">Loading…</p>
+
+  const locked = isQ ? doc.status === 'converted' : doc.status !== 'draft'
+  const company = doc.company ?? s
+  const supply = isIntraState(doc.placeOfSupply, company.state) ? 'intra' : 'inter'
+  const eff = withPkgLines(doc)
+  const t = locked && doc.totals ? doc.totals : computeTotals(eff.lines, supply, eff.finalAmount)
+  const set = (p: Partial<Doc>) => setDoc({ ...doc, ...p })
+  const setLine = (i: number, p: Partial<Line>) => set({ lines: doc.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) })
+
+  function pickCustomer(cid: string) {
+    const c = customers.find((x) => x.id === cid)
+    if (!c) return set({ customerId: null })
+    const party = { name: c.name, address: c.address, gstin: c.gstin }
+    set({ customerId: c.id, billTo: party, shipTo: { ...party }, placeOfSupply: c.state || s!.state })
+  }
+
+  function valid(): boolean {
+    if (!doc!.billTo.name.trim()) { setMsg('Select or enter a customer (Bill To name).'); return false }
+    const k = doc!.pkg
+    if (k && !(k.kw > 0 && k.panelWatt > 0 && k.panelCount > 0 && k.panelMake && k.inverterMake && k.cableMake)) { setMsg('Fill the system configuration: kW, panel make, watt, panels, inverter and cable make.'); return false }
+    if (k && !(k.total > 0)) { setMsg('Enter the total price (inclusive of GST).'); return false }
+    if (!doc!.pkg && doc!.lines.length === 0) { setMsg('Add at least one line item.'); return false }
+    return true
+  }
+
+  async function save(patch: Partial<Doc> = {}, go = false): Promise<Doc | null> {
+    if (!valid()) return null
+    let d: Doc = { ...withPkgLines(doc!), ...patch, updatedAt: new Date().toISOString() }
+    if (isQ && !d.number) d.number = await allocateNumber(s!.quotationPrefix, d.date)
+    d = await docsRepo.save(d)
+    setDoc(d); setMsg('Saved.')
+    if (go || !id || id === 'new') nav(`/${kind}s/${d.id}`, { replace: true })
+    return d
+  }
+
+  async function issue() {
+    if (!valid() || !confirm('Issue this invoice? It will get a number and can no longer be edited.')) return
+    const number = await allocateNumber(s!.invoicePrefix, doc!.date)
+    await save({ number, status: 'issued', totals: t, company: s! })
+  }
+
+  async function convert() {
+    const q = await save()
+    if (!q) return
+    const now = new Date().toISOString()
+    const inv: Doc = {
+      ...q, id: newId(), kind: 'invoice', number: null, date: today(), validUntil: '', status: 'draft',
+      quotationId: q.id, invoiceId: undefined, pkg: undefined, totals: undefined, company: undefined,
+      lines: q.lines.map((l) => ({ ...l, id: newId() })), createdAt: now, updatedAt: now,
+    }
+    await docsRepo.save(inv)
+    await docsRepo.save({ ...q, status: 'converted', invoiceId: inv.id })
+    nav(`/invoices/${inv.id}`)
+  }
+
+  async function pdf() {
+    if (!valid()) return
+    const { downloadPdf } = await import('../pdf/download')
+    await downloadPdf(eff, company, t)
+  }
+
+  const statuses = ['draft', 'sent', 'accepted', 'rejected']
+  const dis = locked
+  const pkg = doc.pkg
+  const setPkg = (p: Partial<NonNullable<Doc['pkg']>>) => set({ pkg: { ...pkg!, ...p } })
+
+  async function addCustomer() {
+    if (!newCust || !newCust.name.trim()) return
+    await customersRepo.save(newCust)
+    setCustomers(await customersRepo.list())
+    const party = { name: newCust.name, address: newCust.address, gstin: newCust.gstin }
+    set({ customerId: newCust.id, billTo: party, shipTo: { ...party }, placeOfSupply: newCust.state || s!.state })
+    setNewCust(null)
+  }
+
+  return (
+    <div>
+      <PageHeader title={`${isQ ? 'Quotation' : 'Invoice'} ${doc.number ?? '(new)'}`}>
+        <StatusBadge status={doc.status} />
+      </PageHeader>
+      {!isQ && qNo && <p className="mb-3 text-sm text-slate-600">Against quotation {qNo}</p>}
+      {locked && <p className="mb-3 rounded bg-amber-50 p-2 text-sm text-amber-800">This document is locked{isQ ? ' (converted to an invoice)' : ' (issued)'} and cannot be edited.</p>}
+
+      <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <SectionTitle>Customer &amp; details</SectionTitle>
+        <div className="grid grid-cols-4 gap-3">
+          <Field label="Customer" className="col-span-2">
+            <select disabled={dis} className={inputCls} value={doc.customerId ?? ''} onChange={(e) => pickCustomer(e.target.value)}>
+              <option value="">— select —</option>
+              {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            {!dis && <button type="button" className="mt-1 text-xs underline" onClick={() => setNewCust({ id: newId(), name: '', address: '', state: s!.state, phone: '', email: '', gstin: '' })}>+ Add new customer</button>}
+          </Field>
+          <Field label="Date"><input disabled={dis} type="date" className={inputCls} value={doc.date} onChange={(e) => set({ date: e.target.value })} /></Field>
+          {isQ
+            ? <Field label="Valid until"><input disabled={dis} type="date" className={inputCls} value={doc.validUntil} onChange={(e) => set({ validUntil: e.target.value })} /></Field>
+            : <Field label="Place of supply"><input disabled={dis} list="states" className={inputCls} value={doc.placeOfSupply} onChange={(e) => set({ placeOfSupply: e.target.value })} /></Field>}
+        </div>
+        {isQ && <Field label="Place of supply"><input disabled={dis} list="states" className={inputCls} value={doc.placeOfSupply} onChange={(e) => set({ placeOfSupply: e.target.value })} /></Field>}
+        <datalist id="states">{INDIAN_STATES.map((x) => <option key={x} value={x} />)}</datalist>
+
+        <SectionTitle>Bill to &amp; ship to</SectionTitle>
+        <div className="grid grid-cols-2 gap-4">
+          {(['billTo', 'shipTo'] as const).map((k) => (
+            <div key={k} className="space-y-2">
+              <div className="text-xs font-medium text-slate-600">{k === 'billTo' ? 'Bill To' : 'Ship To'}</div>
+              <input disabled={dis} placeholder="Name" className={inputCls} value={doc[k].name} onChange={(e) => set({ [k]: { ...doc[k], name: e.target.value } })} />
+              <textarea disabled={dis} rows={2} placeholder="Address" className={inputCls} value={doc[k].address} onChange={(e) => set({ [k]: { ...doc[k], address: e.target.value } })} />
+              {k === 'billTo' && <input disabled={dis} placeholder="GSTIN (optional)" className={inputCls} value={doc.billTo.gstin} onChange={(e) => set({ billTo: { ...doc.billTo, gstin: e.target.value } })} />}
+            </div>
+          ))}
+        </div>
+
+        <SectionTitle>{pkg ? 'Quotation content' : 'Items'}</SectionTitle>
+        {pkg ? <PackageEditor pkg={pkg} setPkg={setPkg} dis={dis} t={t} /> : (<>
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs uppercase text-slate-600">
+            <tr><th>Description</th><th className="w-28">HSN/SAC</th><th className="w-20">Qty</th><th className="w-28">Rate</th><th className="w-20">GST %</th><th className="w-28 text-right">Amount</th><th className="w-8" /></tr>
+          </thead>
+          <tbody>
+            {doc.lines.map((l, i) => {
+              return (
+                <tr key={l.id}>
+                  <td className="py-1 pr-2"><input disabled={dis} className={inputCls} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></td>
+                  <td className="pr-2"><input disabled={dis} className={inputCls} value={l.hsn} onChange={(e) => setLine(i, { hsn: e.target.value })} /></td>
+                  <td className="pr-2"><NumInput disabled={dis} value={l.qty} onChange={(n) => setLine(i, { qty: n })} /></td>
+                  <td className="pr-2"><NumInput disabled={dis} value={l.rate} onChange={(n) => setLine(i, { rate: n })} /></td>
+                  <td className="pr-2"><NumInput disabled={dis} value={l.gstRate} onChange={(n) => setLine(i, { gstRate: n })} /></td>
+                  <td className="text-right">{fmtPaise(Math.round(l.qty * l.rate * 100))}</td>
+                  <td>{!dis && <button type="button" className="text-red-600" onClick={() => set({ lines: doc.lines.filter((_, j) => j !== i) })} aria-label="Remove line">✕</button>}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        {!dis && (
+          <div className="flex flex-wrap gap-2">
+            <select className={`${inputCls} !w-64`} value="" onChange={(e) => {
+              const p = products.find((x) => x.id === e.target.value)
+              if (p) set({ lines: [...doc.lines, { id: newId(), description: p.name, hsn: p.hsn, unit: p.unit, qty: 1, rate: p.price, gstRate: p.gstRate }] })
+            }}>
+              <option value="">+ Add product…</option>
+              {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <Button variant="secondary" onClick={() => set({ lines: [...doc.lines, blankLine()] })}>+ Blank line</Button>
+            <Button variant="secondary" onClick={() => set({ lines: [...doc.lines, blankLine('Installation charges')] })}>+ Installation</Button>
+            <Button variant="secondary" onClick={() => set({ lines: [...doc.lines, blankLine('Transportation charges')] })}>+ Transportation</Button>
+          </div>
+        )}
+
+        <div className="ml-auto w-96 space-y-1 text-sm">
+          {t.groups.map((g, i) => (
+            <div key={i} className="border-b border-slate-100 pb-1">
+              <div className="flex justify-between"><span>Taxable @ {g.gstRate}%</span><span>{fmtPaise(g.taxable)}</span></div>
+              {t.supply === 'intra'
+                ? <><div className="flex justify-between text-slate-600"><span>CGST {g.gstRate / 2}%</span><span>{fmtPaise(g.cgst)}</span></div><div className="flex justify-between text-slate-600"><span>SGST {g.gstRate / 2}%</span><span>{fmtPaise(g.sgst)}</span></div></>
+                : <div className="flex justify-between text-slate-600"><span>IGST {g.gstRate}%</span><span>{fmtPaise(g.igst)}</span></div>}
+              <div className="flex justify-between font-medium"><span>Sub total {i + 1}</span><span>{fmtPaise(g.subtotal)}</span></div>
+            </div>
+          ))}
+          <div className="flex justify-between font-medium"><span>Total</span><span>{fmtPaise(t.total)}</span></div>
+          <div className="flex justify-between"><span>Round off</span><span>{fmtPaise(t.roundOff)}</span></div>
+          <div className="flex items-center justify-between gap-2">
+            <span>Final amount (optional override)</span>
+            <input disabled={dis} type="number" step="0.01" placeholder="auto" className={`${inputCls} !w-32 text-right`}
+              value={doc.finalAmount ?? ''} onChange={(e) => set({ finalAmount: e.target.value === '' ? null : Number(e.target.value) })} />
+          </div>
+          <div className="flex justify-between text-base font-semibold"><span>Grand total (INR)</span><span>{fmtPaise(t.grandTotal)}</span></div>
+          <div className="text-xs text-slate-600">{t.words}</div>
+        </div>
+
+        </>)}
+
+        <Field label="Notes (printed on the document)"><textarea disabled={dis} rows={2} className={inputCls} value={doc.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
+
+        <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-slate-200 bg-white/95 px-6 py-3 backdrop-blur">
+          {!dis && <Button onClick={() => save()}>Save</Button>}
+          <Button variant="secondary" onClick={pdf}>Download PDF</Button>
+          {isQ && !dis && (
+            <select className={`${inputCls} !w-36`} value={doc.status} onChange={(e) => set({ status: e.target.value as Doc['status'] })}>
+              {statuses.map((x) => <option key={x}>{x}</option>)}
+            </select>
+          )}
+          {isQ && doc.status === 'accepted' && <Button variant="secondary" onClick={convert}>Convert to invoice</Button>}
+          {isQ && doc.invoiceId && <Button variant="secondary" onClick={() => nav(`/invoices/${doc.invoiceId}`)}>Open invoice</Button>}
+          {!isQ && doc.status === 'draft' && <Button onClick={issue}>Issue invoice</Button>}
+          {!isQ && doc.status === 'issued' && <Button variant="danger" onClick={async () => { if (confirm('Cancel this invoice? The record is kept.')) await save({ status: 'cancelled' }) }}>Cancel invoice</Button>}
+          <span className="text-sm text-slate-600">{msg}</span>
+        </div>
+      </div>
+      {newCust && (
+        <Modal title="New customer" onClose={() => setNewCust(null)}>
+          <div className="space-y-3">
+            {(['name', 'address', 'phone', 'email', 'gstin'] as const).map((f) => (
+              <Field key={f} label={f === 'gstin' ? 'GSTIN (optional)' : f[0].toUpperCase() + f.slice(1)}>
+                <input className={inputCls} value={newCust[f]} onChange={(e) => setNewCust({ ...newCust, [f]: e.target.value })} />
+              </Field>
+            ))}
+            <Field label="State"><input list="states" className={inputCls} value={newCust.state} onChange={(e) => setNewCust({ ...newCust, state: e.target.value })} /></Field>
+            <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setNewCust(null)}>Cancel</Button><Button onClick={addCustomer}>Save customer</Button></div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+function Pick({ value, options, onChange, dis }: { value: string; options: string[]; onChange: (v: string) => void; dis: boolean }) {
+  return (
+    <select disabled={dis} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">— select —</option>
+      {value && !options.includes(value) && <option value={value}>{value}</option>}
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
+  )
+}
+
+function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean; t: ReturnType<typeof computeTotals> }) {
+  const cfg = (p: Partial<NonNullable<Doc['pkg']>>) => setPkg(applyConfig({ ...pkg, ...p }))
+  return (
+    <div className="space-y-3">
+      {pkg.kw !== undefined && (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">System configuration</div>
+          <div className="grid grid-cols-4 gap-2">
+            <Field label="System kW"><NumInput blankZero disabled={dis} value={pkg.kw} onChange={(n) => cfg({ kw: n, panelCount: panelsFor(n, pkg.panelWatt) })} /></Field>
+            <Field label="Panel make"><Pick dis={dis} value={pkg.panelMake} options={PANEL_MAKES} onChange={(v) => cfg({ panelMake: v })} /></Field>
+            <Field label="Panel watt">
+              <Pick dis={dis} value={pkg.panelWatt ? String(pkg.panelWatt) : ''} options={PANEL_WATTS.map(String)} onChange={(v) => cfg({ panelWatt: Number(v), panelCount: panelsFor(pkg.kw, Number(v)) })} />
+            </Field>
+            <Field label="No. of panels"><NumInput blankZero disabled={dis} value={pkg.panelCount} onChange={(n) => cfg({ panelCount: n })} /></Field>
+            <Field label="Panel type"><Pick dis={dis} value={pkg.dcr ? 'DCR' : 'Non-DCR'} options={['Non-DCR', 'DCR']} onChange={(v) => cfg({ dcr: v === 'DCR' })} /></Field>
+            <Field label="Inverter make"><Pick dis={dis} value={pkg.inverterMake} options={INVERTER_MAKES} onChange={(v) => cfg({ inverterMake: v })} /></Field>
+            <Field label="Cable / wiring make"><Pick dis={dis} value={pkg.cableMake} options={CABLE_MAKES} onChange={(v) => cfg({ cableMake: v })} /></Field>
+          </div>
+          <div className="text-xs text-slate-600">Panel capacity: {Number(((pkg.panelCount * pkg.panelWatt) / 1000).toFixed(2))} kW. Panel count is suggested from kW and watt, and can be overridden.</div>
+        </div>
+      )}
+      <Field label="Reference (their letter no. and date)"><input disabled={dis} placeholder="Your Letter No. ... (Dated: ...)" className={inputCls} value={pkg.reference} onChange={(e) => setPkg({ reference: e.target.value })} /></Field>
+      <p className="text-xs text-slate-500">Subject, introduction, equipment tables, accessories and payment terms are fixed in the template and fill in from the configuration above.</p>
+
+      <div className="ml-auto grid w-96 grid-cols-2 items-center gap-2 text-sm">
+        <span className="font-medium">Final total, incl. GST (₹)</span>
+        <NumInput blankZero disabled={dis} value={pkg.total} onChange={(n) => setPkg({ total: n })} />
+        <span>GST % (used when invoiced)</span>
+        <NumInput disabled={dis} value={pkg.gstRate} onChange={(n) => setPkg({ gstRate: n })} />
+        <span className="col-span-2 text-xs text-slate-600">Taxable {fmtPaise(t.groups[0]?.taxable ?? 0)} + GST {fmtPaise(t.groups[0]?.gst ?? 0)} = {t.words}</span>
+      </div>
+    </div>
+  )
+}
