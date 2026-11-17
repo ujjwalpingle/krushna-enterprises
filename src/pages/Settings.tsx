@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getSettings, saveSettings } from '../lib/storage'
+import { getSettings, importLocalToCloud, saveSettings } from '../lib/storage'
+import { isCloud } from '../lib/supabase'
 import { loadSampleData } from '../lib/sample'
 import { Button, Field, PageHeader, inputCls } from '../components/ui'
 import type { Settings } from '../lib/types'
@@ -31,6 +32,10 @@ export default function SettingsPage() {
         <div className="flex items-center gap-3">
           <Button onClick={async () => { await saveSettings(s); setMsg('Saved.') }}>Save settings</Button>
           <Button variant="secondary" onClick={async () => { if (confirm('Add the sample customer, products and quotation?')) { await loadSampleData(); setMsg('Sample data added.') } }}>Load sample data</Button>
+          {isCloud && <Button variant="secondary" onClick={async () => {
+            if (!confirm('Copy the data saved in THIS browser into the cloud database?')) return
+            try { setMsg(await importLocalToCloud()) } catch (e) { setMsg(`Failed: ${(e as Error).message}`) }
+          }}>Import this browser's data</Button>}
           <span className="text-sm text-green-700">{msg}</span>
         </div>
       </div>

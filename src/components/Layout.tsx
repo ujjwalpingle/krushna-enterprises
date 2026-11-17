@@ -32,7 +32,7 @@ export default function Layout() {
         </nav>
         <button
           type="button"
-          onClick={() => { logout(); nav('/login') }}
+          onClick={async () => { await logout(); nav('/login') }}
           className="m-3 rounded-md border border-slate-300 px-3 py-2 text-left text-sm transition hover:bg-slate-100 hover:text-slate-900"
         >
           Log out

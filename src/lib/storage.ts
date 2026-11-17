@@ -1,11 +1,12 @@
 import type { Customer, Doc, Product, Settings } from './types'
 import { DEFAULT_SETTINGS } from './defaults'
 import { financialYear, formatNumber } from './numbering'
+import { isCloud, supabase } from './supabase'
 
 /**
- * Local-only storage (browser localStorage). Every function is async and goes
- * through a Repo interface so a Supabase implementation can replace this later
- * without touching the screens.
+ * Storage. With VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY set it uses the Supabase
+ * database (shared, persistent); otherwise browser localStorage. Every function is
+ * async and goes through a Repo interface so the screens never know which.
  */
 const NS = 'krushna:'
 const DATA_KEYS = ['customers', 'products', 'docs', 'settings', 'counters']
@@ -31,7 +32,34 @@ export type Repo<T extends { id: string }> = {
   remove(id: string): Promise<void>
 }
 
-function createRepo<T extends { id: string }>(name: string): Repo<T> {
+function createCloudRepo<T extends { id: string }>(table: string): Repo<T> {
+  const db = () => supabase!
+  const fail = (e: { message: string } | null) => { if (e) throw new Error(e.message) }
+  return {
+    async list() {
+      const { data, error } = await db().from(table).select('data').order('created_at')
+      fail(error)
+      return (data ?? []).map((r) => r.data as T)
+    },
+    async get(id) {
+      const { data, error } = await db().from(table).select('data').eq('id', id).maybeSingle()
+      fail(error)
+      return (data?.data as T | undefined) ?? undefined
+    },
+    async save(item) {
+      const { error } = await db().from(table).upsert({ id: item.id, data: item })
+      fail(error)
+      return item
+    },
+    async remove(id) {
+      const { error } = await db().from(table).delete().eq('id', id)
+      fail(error)
+    },
+  }
+}
+
+function createRepo<T extends { id: string }>(name: string, table = name): Repo<T> {
+  if (isCloud) return createCloudRepo<T>(table)
   return {
     async list() {
       return load<T[]>(name, [])
@@ -55,17 +83,31 @@ function createRepo<T extends { id: string }>(name: string): Repo<T> {
 
 export const customersRepo = createRepo<Customer>('customers')
 export const productsRepo = createRepo<Product>('products')
-export const docsRepo = createRepo<Doc>('docs')
+export const docsRepo = createRepo<Doc>('docs', 'documents')
 
 export async function getSettings(): Promise<Settings> {
+  if (isCloud) {
+    const { data } = await supabase!.from('settings').select('data').eq('id', 1).maybeSingle()
+    return { ...DEFAULT_SETTINGS, ...((data?.data as Partial<Settings> | undefined) ?? {}) }
+  }
   return { ...DEFAULT_SETTINGS, ...load<Partial<Settings>>('settings', {}) }
 }
 export async function saveSettings(s: Settings): Promise<void> {
+  if (isCloud) {
+    const { error } = await supabase!.from('settings').upsert({ id: 1, data: s })
+    if (error) throw new Error(error.message)
+    return
+  }
   store('settings', s)
 }
 
 /** Next number in a named sequence (never reused, even after deletes). */
 export async function nextSequence(key: string): Promise<number> {
+  if (isCloud) {
+    const { data, error } = await supabase!.rpc('next_sequence', { k: key })
+    if (error) throw new Error(error.message)
+    return data as number
+  }
   const counters = load<Record<string, number>>('counters', {})
   const n = (counters[key] ?? 0) + 1
   counters[key] = n
@@ -89,4 +131,28 @@ export function importBackup(json: string): void {
   const data = JSON.parse(json) as Record<string, unknown>
   if (data.app !== 'krushna-enterprises') throw new Error('Not a Krushna Enterprises backup file')
   for (const k of DATA_KEYS) if (data[k] != null) store(k, data[k])
+}
+
+/** Copies everything saved in this browser into the cloud database (one-time migration). */
+export async function importLocalToCloud(): Promise<string> {
+  if (!isCloud) throw new Error('Cloud database is not configured.')
+  const tables: [string, string][] = [['customers', 'customers'], ['products', 'products'], ['docs', 'documents']]
+  const counts: string[] = []
+  for (const [key, table] of tables) {
+    const rows = load<{ id: string }[]>(key, [])
+    if (rows.length) {
+      const { error } = await supabase!.from(table).upsert(rows.map((r) => ({ id: r.id, data: r })))
+      if (error) throw new Error(error.message)
+    }
+    counts.push(`${rows.length} ${table}`)
+  }
+  const st = load<Partial<Settings> | null>('settings', null)
+  if (st) await saveSettings({ ...DEFAULT_SETTINGS, ...st })
+  // Keep numbering continuous: the cloud counter must never fall behind the local one.
+  const counters = load<Record<string, number>>('counters', {})
+  for (const [key, local] of Object.entries(counters)) {
+    const { data: cur } = await supabase!.from('counters').select('value').eq('key', key).maybeSingle()
+    if (!cur || cur.value < local) await supabase!.from('counters').upsert({ key, value: local })
+  }
+  return `Imported ${counts.join(', ')}.`
 }

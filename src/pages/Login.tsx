@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { login } from '../lib/auth'
+import { isCloud } from '../lib/supabase'
 import { Button, Field, inputCls } from '../components/ui'
 
 export default function Login() {
@@ -9,9 +10,10 @@ export default function Login() {
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!login(user, pw)) return setErr('Wrong username or password.')
+    setErr('')
+    if (!(await login(user, pw))) return setErr(isCloud ? 'Wrong email or password.' : 'Wrong username or password.')
     nav('/', { replace: true })
   }
 
@@ -20,7 +22,7 @@ export default function Login() {
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-8 shadow-lg">
         <h1 className="text-center font-serif text-2xl font-semibold">Krushna Enterprises</h1>
         <p className="pb-2 text-center text-sm text-slate-500">Quotations &amp; Billing · Sign in to continue</p>
-        <Field label="Username">
+        <Field label={isCloud ? 'Email' : 'Username'}>
           <input autoFocus autoComplete="username" className={inputCls} value={user} onChange={(e) => setUser(e.target.value)} />
         </Field>
         <Field label="Password">

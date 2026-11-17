@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
-import { isLoggedIn } from './lib/auth'
+import { useAuth } from './lib/auth'
 import Customers from './pages/Customers'
 import Dashboard from './pages/Dashboard'
 import DocEditor from './pages/DocEditor'
@@ -11,7 +11,9 @@ import Settings from './pages/Settings'
 
 function RequireAuth() {
   const loc = useLocation()
-  return isLoggedIn() ? <Layout /> : <Navigate to="/login" replace state={{ from: loc.pathname }} />
+  const ok = useAuth()
+  if (ok === undefined) return <p className="p-6 text-slate-500">Loading…</p>
+  return ok ? <Layout /> : <Navigate to="/login" replace state={{ from: loc.pathname }} />
 }
 
 export default function App() {
