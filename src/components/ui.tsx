@@ -1,7 +1,7 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 export const inputCls =
-  'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-slate-800 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500'
+  'w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-base shadow-sm transition focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none sm:text-sm'
 
 export function Button({
   variant = 'primary',
