@@ -54,7 +54,7 @@ export function newDoc(kind: DocKind, s: Settings): Doc {
 }
 
 export const DEFAULT_INTRO =
-  'With reference to your requirement for the proposed solar project, we are pleased to submit our rate quotation for your kind consideration. We have been working in the solar field for the past 20 years and have gained extensive knowledge and experience in solar projects. We have a team of technically qualified and experienced professionals to undertake the proposed work. We assure you of providing quality materials, professional workmanship, and reliable services as per the project requirements and applicable standards.'
+  'With reference to your requirement for the proposed solar project, we are pleased to submit our rate quotation for your kind consideration. We have been working in the solar field for the past 20 years and have gained extensive knowledge and experience in solar projects. Our team of technically qualified and experienced professionals will undertake the proposed work, and we assure you of quality materials, professional workmanship and reliable service in accordance with the project requirements and applicable standards.'
 
 // Dropdown choices. Add a brand here to make it appear in the quotation form.
 export const PANEL_MAKES = ['Waaree', 'Tata', 'Redren', 'Adani']

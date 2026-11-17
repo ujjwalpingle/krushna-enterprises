@@ -26,17 +26,23 @@ const dmy = (d: string) => d.split('-').reverse().join('-')
 const B = { borderWidth: 0.7, borderColor: '#000' }
 
 function Grid({ widths, head, rows, boldLast }: { widths: string[]; head: string[]; rows: string[][]; boldLast?: boolean }) {
-  const cell = (w: string, i: number, bold?: boolean, last?: boolean) => ({ width: w, padding: 4, textAlign: (i === 0 ? 'center' : 'left') as 'center' | 'left', borderLeftWidth: i ? 0.7 : 0, borderColor: '#000', fontFamily: bold ? 'Times-Bold' : 'Times-Roman', ...(last ? {} : {}) })
+  const cell = (w: string, i: number, bold?: boolean) => ({
+    width: w, paddingVertical: 3, paddingHorizontal: 6, textAlign: (i === 0 ? 'center' : 'left') as 'center' | 'left',
+    borderLeftWidth: i ? 0.7 : 0, borderColor: '#000', fontFamily: bold ? 'Times-Bold' : 'Times-Roman',
+  })
   return (
-    <View style={{ ...B, marginTop: 6 }}>
-      <View style={{ flexDirection: 'row', borderBottomWidth: 0.7 }} wrap={false}>
+    <View style={{ ...B, marginTop: 8 }}>
+      <View style={{ flexDirection: 'row', borderBottomWidth: 0.7, backgroundColor: '#ececec' }} wrap={false}>
         {head.map((h, i) => <Text key={h} style={cell(widths[i], i, true)}>{up(h)}</Text>)}
       </View>
-      {rows.map((r, ri) => (
-        <View key={ri} style={{ flexDirection: 'row', borderBottomWidth: ri === rows.length - 1 ? 0 : 0.7 }} wrap={false}>
-          {r.map((c, i) => <Text key={i} style={cell(widths[i], i, boldLast && ri === rows.length - 1)}>{c}</Text>)}
-        </View>
-      ))}
+      {rows.map((r, ri) => {
+        const last = boldLast && ri === rows.length - 1
+        return (
+          <View key={ri} style={{ flexDirection: 'row', borderBottomWidth: ri === rows.length - 1 ? 0 : 0.7, backgroundColor: last ? '#ececec' : undefined }} wrap={false}>
+            {r.map((c, i) => <Text key={i} style={cell(widths[i], i, last)}>{c}</Text>)}
+          </View>
+        )
+      })}
     </View>
   )
 }
@@ -46,7 +52,7 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
   const total = new Intl.NumberFormat('en-IN').format(Math.round(t.grandTotal / 100))
   return (
     <Document title={`Quotation ${doc.number ?? ''}`}>
-      <Page size="A4" style={S.page}>
+      <Page size="A4" style={[S.page, { fontSize: 10, paddingTop: 28, paddingBottom: 44 }]}>
         <Text style={[S.c, S.b, { fontSize: 17 }]}>{up(c.businessName)}</Text>
         <Text style={[S.c, { marginTop: 3 }]}>{up(c.address)}</Text>
         <Text style={S.c}>PHONE: {c.phone}    EMAIL: {c.email}</Text>
@@ -62,22 +68,22 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
         {doc.billTo.address ? <Text style={S.b}>{doc.billTo.address}</Text> : null}
         {doc.billTo.gstin ? <Text style={S.b}>GSTIN: {doc.billTo.gstin}</Text> : null}
 
-        <Text style={[S.b, { marginTop: 12 }]}>SUB:- {up(p.subject)}</Text>
-        {p.reference ? <Text style={[S.b, { marginTop: 4 }]}>Reference No: {p.reference}</Text> : null}
-        <Text style={{ marginTop: 10 }}>SIR,</Text>
-        <Text style={{ marginTop: 3, lineHeight: 1.2, textAlign: 'justify' }}>{up(p.intro)}</Text>
+        <Text style={[S.b, { marginTop: 14 }]}>SUB: {up(p.subject)}</Text>
+        {p.reference ? <Text style={[S.b, { marginTop: 4 }]}>Ref: {p.reference}</Text> : null}
+        <Text style={{ marginTop: 12 }}>Sir,</Text>
+        <Text style={{ marginTop: 5, lineHeight: 1.1, textAlign: 'justify' }}>{p.intro}</Text>
 
-        <Grid widths={['9%', '31%', '13%', '15%', '14%', '18%']} head={['Sr. No.', 'Solar kit / equipment', 'Qty', 'Panels', 'Total', 'Make']}
+        <Grid widths={['11%', '30%', '11%', '14%', '14%', '20%']} head={['Sr. No.', 'Solar kit / equipment', 'Qty', 'Panels', 'Total', 'Make']}
           rows={p.kit.map((r, i) => [String(i + 1), r.item, r.qty, r.panels, r.total, r.make])} />
-        {p.capacityNote ? <Text style={[S.b, { marginTop: 10 }]}>{up(p.capacityNote)}</Text> : null}
+        {p.capacityNote ? <Text style={[S.b, { marginTop: 12 }]}>{up(p.capacityNote)}</Text> : null}
 
-        <Grid widths={['8%', '42%', '25%', '25%']} head={['Sr. No.', 'Accessories, cables & wiring', 'Make', 'Amount']}
+        <Grid widths={['11%', '39%', '25%', '25%']} head={['Sr. No.', 'Accessories, cables & wiring', 'Make', 'Amount']}
           rows={[...p.accessories.map((r, i) => [String(i + 1), r.item, r.make, r.amount]), ['', 'FINAL TOTAL – Inclusive of all applicable GST', '', `${total}/-`]]} boldLast />
-        <Text style={{ marginTop: 6 }}><Text style={S.b}>Amount in words: </Text>{t.words}.</Text>
+        <Text style={{ marginTop: 8 }}><Text style={S.b}>Amount in words: </Text>{t.words}.</Text>
 
-        <View wrap={false} style={{ marginTop: 14 }}>
-          <Text style={S.b}>PAYMENT TERMS</Text>
-          <Text style={{ marginTop: 3 }}>1. {p.paymentTerms}</Text>
+        <View wrap={false} style={{ marginTop: 12 }}>
+          <Text style={[S.b, { textDecoration: 'underline' }]}>PAYMENT TERMS</Text>
+          <Text style={{ marginTop: 4, lineHeight: 1.1 }}>1. {p.paymentTerms}</Text>
           {c.quotationTerms ? <Text style={{ marginTop: 3 }}>{c.quotationTerms}</Text> : null}
           {doc.validUntil ? <Text style={{ marginTop: 3 }}>This quotation is valid until {dmy(doc.validUntil)}.</Text> : null}
           {doc.notes ? <Text style={{ marginTop: 3 }}>{doc.notes}</Text> : null}
@@ -94,9 +100,11 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
           </View>
         </View>
 
-        <View wrap={false} style={{ marginTop: 22 }}>
+        <Text wrap={false} style={{ marginTop: 16, lineHeight: 1.1 }}>We look forward to your valued order and assure you of our best services at all times.</Text>
+        <View wrap={false} style={{ marginTop: 14 }}>
+          <Text>Yours faithfully,</Text>
           <Text style={S.b}>FOR {up(c.businessName)}</Text>
-          <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 34 }} />
+          <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
           <Text style={S.b}>AUTHORISED SIGNATORY</Text>
         </View>
 
