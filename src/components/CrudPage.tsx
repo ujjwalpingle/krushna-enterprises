@@ -23,7 +23,7 @@ export default function CrudPage<T extends { id: string }>({
     <div>
       <PageHeader title={title}><Button onClick={() => setEdit(blank())}>+ Add {noun}</Button></PageHeader>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[560px] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
             <tr>{fields.filter((f) => f.list).map((f) => <th key={f.key} className="px-4 py-2.5">{f.label}</th>)}<th /></tr>
           </thead>
@@ -31,7 +31,7 @@ export default function CrudPage<T extends { id: string }>({
             {items?.map((it) => (
               <tr key={it.id} className="border-t border-slate-100 transition hover:bg-slate-50">
                 {fields.filter((f) => f.list).map((f) => <td key={f.key} className="px-4 py-2.5">{String(it[f.key] ?? '')}</td>)}
-                <td className="space-x-2 px-4 py-2.5 text-right">
+                <td className="space-x-2 whitespace-nowrap px-4 py-2.5 text-right">
                   {extra?.(it)}
                   <Button variant="secondary" onClick={() => setEdit(it)}>Edit</Button>
                   <Button variant="danger" onClick={async () => { if (confirm(`Delete this ${noun}?`)) { await repo.remove(it.id); reload() } }}>Delete</Button>

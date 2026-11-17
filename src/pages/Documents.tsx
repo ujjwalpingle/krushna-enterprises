@@ -13,7 +13,7 @@ export default function Documents({ kind }: { kind: DocKind }) {
     <div>
       <PageHeader title={`${label}s`}><Link to={`/${kind}s/new`}><Button>+ New {label}</Button></Link></PageHeader>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[560px] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
             <tr><th className="px-4 py-2.5">Number</th><th className="px-4 py-2.5">Date</th><th className="px-4 py-2.5">Customer</th><th className="px-4 py-2.5">Status</th><th className="px-4 py-2.5 text-right">Grand total</th><th /></tr>
           </thead>

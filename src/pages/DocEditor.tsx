@@ -144,10 +144,10 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
       {!isQ && qNo && <p className="mb-3 text-sm text-slate-600">Against quotation {qNo}</p>}
       {locked && <p className="mb-3 rounded bg-amber-50 p-2 text-sm text-amber-800">This document is locked{isQ ? ' (converted to an invoice)' : ' (issued)'} and cannot be edited.</p>}
 
-      <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <SectionTitle>Customer &amp; details</SectionTitle>
-        <div className="grid grid-cols-4 gap-3">
-          <Field label="Customer" className="col-span-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Customer" className="sm:col-span-2">
             <select disabled={dis} className={inputCls} value={doc.customerId ?? ''} onChange={(e) => pickCustomer(e.target.value)}>
               <option value="">— select —</option>
               {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -163,7 +163,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
         <datalist id="states">{INDIAN_STATES.map((x) => <option key={x} value={x} />)}</datalist>
 
         <SectionTitle>Bill to &amp; ship to</SectionTitle>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {(['billTo', 'shipTo'] as const).map((k) => (
             <div key={k} className="space-y-2">
               <div className="text-xs font-medium text-slate-600">{k === 'billTo' ? 'Bill To' : 'Ship To'}</div>
@@ -176,7 +176,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
 
         <SectionTitle>{pkg ? 'Quotation content' : 'Items'}</SectionTitle>
         {pkg ? <PackageEditor pkg={pkg} setPkg={setPkg} dis={dis} t={t} /> : (<>
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="min-w-[700px] w-full text-sm">
           <thead className="text-left text-xs uppercase text-slate-600">
             <tr><th>Description</th><th className="w-28">HSN/SAC</th><th className="w-20">Qty</th><th className="w-28">Rate</th><th className="w-20">GST %</th><th className="w-28 text-right">Amount</th><th className="w-8" /></tr>
           </thead>
@@ -195,10 +195,10 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
               )
             })}
           </tbody>
-        </table>
+        </table></div>
         {!dis && (
           <div className="flex flex-wrap gap-2">
-            <select className={`${inputCls} !w-64`} value="" onChange={(e) => {
+            <select className={`${inputCls} !w-full sm:!w-64`} value="" onChange={(e) => {
               const p = products.find((x) => x.id === e.target.value)
               if (p) set({ lines: [...doc.lines, { id: newId(), description: p.name, hsn: p.hsn, unit: p.unit, qty: 1, rate: p.price, gstRate: p.gstRate }] })
             }}>
@@ -211,7 +211,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
           </div>
         )}
 
-        <div className="ml-auto w-96 space-y-1 text-sm">
+        <div className="ml-auto w-full space-y-1 text-sm sm:w-96">
           {t.groups.map((g, i) => (
             <div key={i} className="border-b border-slate-100 pb-1">
               <div className="flex justify-between"><span>Taxable @ {g.gstRate}%</span><span>{fmtPaise(g.taxable)}</span></div>
@@ -236,7 +236,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
 
         <Field label="Notes (printed on the document)"><textarea disabled={dis} rows={2} className={inputCls} value={doc.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
 
-        <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-slate-200 bg-white/95 px-6 py-3 backdrop-blur">
+        <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-slate-200 bg-white/95 px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 backdrop-blur">
           {!dis && <Button onClick={() => save()}>Save</Button>}
           <Button variant="secondary" onClick={pdf}>Download PDF</Button>
           {isQ && !dis && (
@@ -285,7 +285,7 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
       {pkg.kw !== undefined && (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">System configuration</div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Field label="System kW"><NumInput blankZero disabled={dis} value={pkg.kw} onChange={(n) => cfg({ kw: n, panelCount: panelsFor(n, pkg.panelWatt) })} /></Field>
             <Field label="Panel make"><Pick dis={dis} value={pkg.panelMake} options={PANEL_MAKES} onChange={(v) => cfg({ panelMake: v })} /></Field>
             <Field label="Panel watt">
@@ -302,7 +302,7 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
       <Field label="Reference (their letter no. and date)"><input disabled={dis} placeholder="Your Letter No. ... (Dated: ...)" className={inputCls} value={pkg.reference} onChange={(e) => setPkg({ reference: e.target.value })} /></Field>
       <p className="text-xs text-slate-500">Subject, introduction, equipment tables, accessories and payment terms are fixed in the template and fill in from the configuration above.</p>
 
-      <div className="ml-auto grid w-96 grid-cols-2 items-center gap-2 text-sm">
+      <div className="ml-auto grid w-full grid-cols-2 sm:w-96 items-center gap-2 text-sm">
         <span className="font-medium">Final total, incl. GST (₹)</span>
         <NumInput blankZero disabled={dis} value={pkg.total} onChange={(n) => setPkg({ total: n })} />
         <span>GST % (used when invoiced)</span>

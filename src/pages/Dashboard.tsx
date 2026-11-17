@@ -45,7 +45,7 @@ export default function Dashboard() {
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <SectionTitle>Recent activity</SectionTitle>
         {docs.length === 0 && <p className="py-4 text-sm text-slate-500">No documents yet. Add a customer, then create a quotation.</p>}
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-sm">
           <tbody>
             {docs.slice(0, 8).map((d) => (
               <tr key={d.id} className="border-b border-slate-100 last:border-0">
@@ -57,7 +57,7 @@ export default function Dashboard() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
   )
