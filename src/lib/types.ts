@@ -86,6 +86,8 @@ export type DocStatus =
   | 'issued'
   | 'cancelled'
 
+export type Payment = { id: string; date: string; amount: number; mode: string; note: string }
+
 export type Doc = {
   id: string
   kind: DocKind
@@ -103,6 +105,8 @@ export type Doc = {
   notes: string
   /** Present only on rate quotations. */
   pkg?: Package
+  /** Payments received (invoices). Rupees. */
+  payments?: Payment[]
   quotationId?: string
   invoiceId?: string
   /** Frozen copies, written when an invoice is issued. */

@@ -3,8 +3,9 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { allocateNumber, customersRepo, docsRepo, getSettings, newId, productsRepo } from '../lib/storage'
 import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, PANEL_MAKES, PANEL_WATTS, applyConfig, newDoc, newPackage, panelsFor, today } from '../lib/defaults'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
+import PaymentsPanel from '../components/PaymentsPanel'
 import { Button, Field, Modal, NumInput, PageHeader, SectionTitle, StatusBadge, inputCls } from '../components/ui'
-import type { Customer, Doc, DocKind, Line, Product, Settings } from '../lib/types'
+import type { Customer, Doc, DocKind, Line, Payment, Product, Settings } from '../lib/types'
 
 /** A rate quotation keeps one priced line (lump sum split into taxable + GST) so totals and invoicing work as usual. */
 function withPkgLines(d: Doc): Doc {
@@ -114,6 +115,19 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
     if (!valid()) return
     const { downloadPdf } = await import('../pdf/download')
     await downloadPdf(eff, company, t)
+  }
+
+  async function share() {
+    if (!valid()) return
+    const { sharePdf } = await import('../pdf/download')
+    setMsg(await sharePdf(eff, company, t))
+  }
+
+  async function savePayments(payments: Payment[]) {
+    const d: Doc = { ...doc!, payments, updatedAt: new Date().toISOString() }
+    setDoc(d)
+    await docsRepo.save(d)
+    setMsg('Payment saved.')
   }
 
   const statuses = ['draft', 'sent', 'accepted', 'rejected']
@@ -234,11 +248,14 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
 
         </>)}
 
+        {!isQ && doc.status !== 'draft' && <PaymentsPanel doc={doc} totalPaise={t.grandTotal} onChange={savePayments} />}
+
         <Field label="Notes (printed on the document)"><textarea disabled={dis} rows={2} className={inputCls} value={doc.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
 
         <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-slate-200 bg-white/95 px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 backdrop-blur">
           {!dis && <Button onClick={() => save()}>Save</Button>}
           <Button variant="secondary" onClick={pdf}>Download PDF</Button>
+          <Button variant="secondary" onClick={share}>Share</Button>
           {isQ && !dis && (
             <select className={`${inputCls} !w-36`} value={doc.status} onChange={(e) => set({ status: e.target.value as Doc['status'] })}>
               {statuses.map((x) => <option key={x}>{x}</option>)}
@@ -284,7 +301,13 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
     <div className="space-y-3">
       {pkg.kw !== undefined && (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">System configuration</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">System configuration</div>
+            {!dis && [3, 5, 10, 20].map((k) => (
+              <button key={k} type="button" className="rounded-full border border-slate-300 bg-white px-3 py-0.5 text-xs font-medium text-slate-700 hover:border-blue-400 hover:text-blue-700"
+                onClick={() => { const w = pkg.panelWatt || 600; cfg({ kw: k, panelWatt: w, panelCount: panelsFor(k, w) }) }}>{k} kW</button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Field label="System kW"><NumInput blankZero disabled={dis} value={pkg.kw} onChange={(n) => cfg({ kw: n, panelCount: panelsFor(n, pkg.panelWatt) })} /></Field>
             <Field label="Panel make"><Pick dis={dis} value={pkg.panelMake} options={PANEL_MAKES} onChange={(v) => cfg({ panelMake: v })} /></Field>
@@ -303,6 +326,8 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
       <p className="text-xs text-slate-500">Subject, introduction, equipment tables, accessories and payment terms are fixed in the template and fill in from the configuration above.</p>
 
       <div className="ml-auto grid w-full grid-cols-2 sm:w-96 items-center gap-2 text-sm">
+        <span>Price per kW, incl. GST (₹)</span>
+        <NumInput blankZero disabled={dis} value={pkg.kw > 0 && pkg.total > 0 ? Math.round(pkg.total / pkg.kw) : 0} onChange={(n) => setPkg({ total: Math.round(n * pkg.kw) })} />
         <span className="font-medium">Final total, incl. GST (₹)</span>
         <NumInput blankZero disabled={dis} value={pkg.total} onChange={(n) => setPkg({ total: n })} />
         <span>GST % (used when invoiced)</span>

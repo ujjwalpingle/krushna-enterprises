@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { customersRepo, docsRepo } from '../lib/storage'
+import { docsRepo } from '../lib/storage'
 import { Button, SectionTitle, StatusBadge } from '../components/ui'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
 import { financialYear } from '../lib/numbering'
+import { paidPaise } from '../lib/payments'
 import type { Doc } from '../lib/types'
 
 const paise = (d: Doc) =>
@@ -33,12 +34,10 @@ function Card({ label, value, sub, to }: { label: string; value: string; sub: st
 
 export default function Dashboard() {
   const [now] = useState(() => new Date())
-  const [customers, setCustomers] = useState(0)
   const [docs, setDocs] = useState<Doc[]>([])
   useEffect(() => {
     (async () => {
-      const [cs, d] = await Promise.all([customersRepo.list(), docsRepo.list()])
-      setCustomers(cs.length)
+      const d = await docsRepo.list()
       setDocs(d.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
     })()
   }, [])
@@ -58,6 +57,7 @@ export default function Dashboard() {
       return { key, label: dt.toLocaleDateString('en-IN', { month: 'short' }), v: sum(issued.filter((x) => x.date.startsWith(key))) }
     })
     return {
+      outstanding: issued.reduce((s, d) => s + Math.max(0, paise(d) - paidPaise(d)), 0), unpaid: issued.filter((d) => paidPaise(d) < paise(d)).length,
       fy, open, won, openValue: sum(open), wonValue: sum(won), billedFy, billedValue: sum(billedFy), months,
       max: Math.max(1, ...months.map((x) => x.v)),
       pipe: PIPE.map(([s, c]) => ({ s, c, n: quotes.filter((x) => x.status === s).length })),
@@ -84,7 +84,7 @@ export default function Dashboard() {
         <Card label="Open quotations" value={String(m.open.length)} sub={`${inr(m.openValue)} awaiting decision`} to="/quotations" />
         <Card label="Won, to invoice" value={String(m.won.length)} sub={`${inr(m.wonValue)} accepted`} to="/quotations" />
         <Card label={`Billed FY ${m.fy}`} value={inr(m.billedValue)} sub={`${m.billedFy.length} invoice${m.billedFy.length === 1 ? '' : 's'} issued`} to="/invoices" />
-        <Card label="Customers" value={String(customers)} sub="in your records" to="/customers" />
+        <Card label="Outstanding" value={inr(m.outstanding)} sub={`${m.unpaid} invoice${m.unpaid === 1 ? '' : 's'} with balance due`} to="/invoices" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
