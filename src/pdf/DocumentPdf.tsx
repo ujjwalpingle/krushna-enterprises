@@ -54,7 +54,7 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
   return (
     <Document title={`Quotation ${doc.number ?? ''}`}>
       <Page size="A4" style={[S.page, { fontSize: 10, paddingTop: 28, paddingBottom: 44 }]}>
-        <View style={{ alignItems: 'center', marginBottom: 4 }}><LogoPdf size={32} /></View>
+        <View style={{ alignItems: 'center', marginBottom: 4 }}><LogoPdf size={56} /></View>
         <Text style={[S.c, S.b, { fontSize: 17 }]}>{up(c.businessName)}</Text>
         <Text style={[S.c, { marginTop: 3 }]}>{up(c.address)}</Text>
         <Text style={S.c}>PHONE: {c.phone}    EMAIL: {c.email}</Text>
@@ -124,7 +124,7 @@ export default function DocumentPdf({ doc, company: c, totals: t }: { doc: Doc; 
   return (
     <Document title={`${inv ? 'Tax Invoice' : 'Quotation'} ${doc.number ?? ''}`}>
       <Page size="A4" style={S.page}>
-        <View style={{ alignItems: 'center', marginBottom: 4 }}><LogoPdf size={32} /></View>
+        <View style={{ alignItems: 'center', marginBottom: 4 }}><LogoPdf size={56} /></View>
         <Text style={[S.c, S.b, { fontSize: 20 }]}>{inv ? 'TAX INVOICE' : 'QUOTATION'}</Text>
         <Text style={[S.c, S.b, { fontSize: 17 }]}>{c.businessName}</Text>
         <Text style={S.c}>{c.address}</Text>
