@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import Logo from './Logo'
 import { logout } from '../lib/auth'
 
 const NAV = [
@@ -33,7 +34,7 @@ export default function Layout() {
       {/* Phone / tablet: top bar with a menu */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white md:hidden">
         <div className="flex items-center justify-between px-4 py-3">
-          <div className="font-serif text-base font-semibold text-slate-900">Krushna Enterprises</div>
+          <div className="flex items-center gap-2.5"><Logo size={30} /><span className="font-serif text-base font-semibold text-slate-900">Krushna Enterprises</span></div>
           <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}
             className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700">{open ? 'Close' : 'Menu'}</button>
         </div>
@@ -48,8 +49,13 @@ export default function Layout() {
       {/* Laptop: fixed sidebar */}
       <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-slate-200 bg-white text-slate-600 md:flex">
         <div className="border-b border-slate-200 px-5 py-5">
-          <div className="font-serif text-lg font-semibold text-slate-900">Krushna Enterprises</div>
-          <div className="mt-0.5 text-xs text-slate-400">Quotations &amp; Billing</div>
+          <div className="flex items-center gap-3">
+            <Logo size={38} />
+            <div>
+              <div className="font-serif text-base font-semibold leading-tight text-slate-900">Krushna Enterprises</div>
+              <div className="mt-0.5 text-xs text-slate-400">Quotations &amp; Billing</div>
+            </div>
+          </div>
         </div>
         <nav className="flex-1 space-y-0.5 p-3">{links}</nav>
         <button type="button" onClick={signOut}

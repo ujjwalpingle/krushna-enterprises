@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Logo from '../components/Logo'
 import { login } from '../lib/auth'
 import { isCloud } from '../lib/supabase'
 import { Button, Field, inputCls } from '../components/ui'
@@ -20,6 +21,7 @@ export default function Login() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-8 shadow-lg">
+        <div className="flex justify-center"><Logo size={56} /></div>
         <h1 className="text-center font-serif text-2xl font-semibold">Krushna Enterprises</h1>
         <p className="pb-2 text-center text-sm text-slate-500">Quotations &amp; Billing · Sign in to continue</p>
         <Field label={isCloud ? 'Email' : 'Username'}>
