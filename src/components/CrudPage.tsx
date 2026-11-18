@@ -27,7 +27,7 @@ export default function CrudPage<T extends { id: string }>({
       <SearchBar value={q} onChange={setQ} placeholder={`Search ${noun}s…`} />
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[560px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">
             <tr>{fields.filter((f) => f.list).map((f) => <th key={f.key} className="px-4 py-2.5">{f.label}</th>)}<th /></tr>
           </thead>
           <tbody>
@@ -41,7 +41,7 @@ export default function CrudPage<T extends { id: string }>({
                 </td>
               </tr>
             ))}
-            {shown?.length === 0 && <tr><td className="px-3 py-6 text-center text-slate-500" colSpan={9}>{q ? `No ${noun}s match “${q}”.` : `No ${noun}s yet.`}</td></tr>}
+            {shown?.length === 0 && <tr><td className="px-3 py-6 text-center text-slate-600" colSpan={9}>{q ? `No ${noun}s match “${q}”.` : `No ${noun}s yet.`}</td></tr>}
           </tbody>
         </table>
       </div>

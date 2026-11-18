@@ -55,7 +55,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
     })()
   }, [id, kind, sp])
 
-  if (!doc || !s) return <p className="text-slate-500">Loading…</p>
+  if (!doc || !s) return <p className="text-slate-600">Loading…</p>
 
   const locked = isQ ? doc.status === 'converted' : doc.status !== 'draft'
   const company = doc.company ?? s
@@ -302,7 +302,7 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
       {pkg.kw !== undefined && (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">System configuration</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">System configuration</div>
             {!dis && [3, 5, 10, 20].map((k) => (
               <button key={k} type="button" className="rounded-full border border-slate-300 bg-white px-3 py-0.5 text-xs font-medium text-slate-700 hover:border-brand-400 hover:text-brand-700"
                 onClick={() => { const w = pkg.panelWatt || 600; cfg({ kw: k, panelWatt: w, panelCount: panelsFor(k, w) }) }}>{k} kW</button>
@@ -323,7 +323,7 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
         </div>
       )}
       <Field label="Reference (their letter no. and date)"><input disabled={dis} placeholder="Your Letter No. ... (Dated: ...)" className={inputCls} value={pkg.reference} onChange={(e) => setPkg({ reference: e.target.value })} /></Field>
-      <p className="text-xs text-slate-500">Subject, introduction, equipment tables, accessories and payment terms are fixed in the template and fill in from the configuration above.</p>
+      <p className="text-xs text-slate-600">Subject, introduction, equipment tables, accessories and payment terms are fixed in the template and fill in from the configuration above.</p>
 
       <div className="ml-auto grid w-full grid-cols-2 sm:w-96 items-center gap-2 text-sm">
         <span>Price per kW, incl. GST (₹)</span>

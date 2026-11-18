@@ -37,7 +37,7 @@ export default function Documents({ kind }: { kind: DocKind }) {
       </SearchBar>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[560px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">
             <tr><th className="px-4 py-2.5">Number</th><th className="px-4 py-2.5">Date</th><th className="px-4 py-2.5">Customer</th><th className="px-4 py-2.5">Status</th>{kind === 'invoice' && <th className="px-4 py-2.5">Payment</th>}<th className="px-4 py-2.5 text-right">Grand total</th><th /></tr>
           </thead>
           <tbody>
@@ -56,7 +56,7 @@ export default function Documents({ kind }: { kind: DocKind }) {
                 </tr>
               )
             })}
-            {shown?.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">{items?.length ? 'No documents match your search.' : 'Nothing here yet.'}</td></tr>}
+            {shown?.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-600">{items?.length ? 'No documents match your search.' : 'Nothing here yet.'}</td></tr>}
           </tbody>
         </table>
       </div>

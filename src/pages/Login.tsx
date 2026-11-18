@@ -35,7 +35,7 @@ export default function Login() {
           <div className="flex items-center gap-3 lg:hidden"><Logo size={44} /><span className="font-serif text-xl font-semibold">Krushna Enterprises</span></div>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-800">Welcome back</h1>
-            <p className="mt-1 text-sm text-slate-500">Sign in to continue</p>
+            <p className="mt-1 text-sm text-slate-600">Sign in to continue</p>
           </div>
           <Field label={isCloud ? 'Email' : 'Username'}>
             <input autoFocus autoComplete="username" className={inputCls} value={user} onChange={(e) => setUser(e.target.value)} />

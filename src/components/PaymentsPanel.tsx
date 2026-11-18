@@ -30,7 +30,7 @@ export default function PaymentsPanel({ doc, totalPaise, onChange }: { doc: Doc;
             <tbody>
               {list.map((p) => (
                 <tr key={p.id} className="border-b border-slate-100">
-                  <td className="py-1.5">{p.date.split('-').reverse().join('-')}</td><td>{p.mode}</td><td className="text-slate-500">{p.note}</td>
+                  <td className="py-1.5">{p.date.split('-').reverse().join('-')}</td><td>{p.mode}</td><td className="text-slate-600">{p.note}</td>
                   <td className="text-right tabular-nums">₹ {fmtPaise(Math.round(p.amount * 100))}</td>
                   <td className="w-8 text-right"><button type="button" className="text-red-600" aria-label="Remove payment" onClick={() => { if (confirm('Remove this payment entry?')) onChange(list.filter((x) => x.id !== p.id)) }}>✕</button></td>
                 </tr>

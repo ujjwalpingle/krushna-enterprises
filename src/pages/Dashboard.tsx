@@ -25,9 +25,9 @@ const PIPE: [string, string][] = [
 function Card({ label, value, sub, to }: { label: string; value: string; sub: string; to: string }) {
   return (
     <Link to={to} className="rounded-xl border border-t-2 border-slate-200 border-t-brand-300 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
-      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</div>
+      <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">{label}</div>
       <div className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-slate-800">{value}</div>
-      <div className="mt-1 text-xs text-slate-500">{sub}</div>
+      <div className="mt-1 text-xs text-slate-600">{sub}</div>
     </Link>
   )
 }
@@ -70,7 +70,7 @@ export default function Dashboard() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-700">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-600">
             {now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Financial year {m.fy}
           </p>
         </div>
@@ -93,9 +93,9 @@ export default function Dashboard() {
           <div className="flex h-44 items-end gap-3">
             {m.months.map((x) => (
               <div key={x.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                <div className="text-[11px] tabular-nums text-slate-500">{x.v ? inr(x.v) : ''}</div>
+                <div className="text-[11px] tabular-nums text-slate-600">{x.v ? inr(x.v) : ''}</div>
                 <div className="w-full max-w-12 rounded-t bg-brand-400" style={{ height: `${Math.max(x.v ? 4 : 1, (x.v / m.max) * 100)}%`, opacity: x.v ? 1 : 0.25 }} title={`${x.label}: ${inr(x.v)}`} />
-                <div className="text-xs text-slate-500">{x.label}</div>
+                <div className="text-xs text-slate-600">{x.label}</div>
               </div>
             ))}
           </div>
@@ -104,7 +104,7 @@ export default function Dashboard() {
         <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
           <SectionTitle>Quotation pipeline</SectionTitle>
           {m.totalQ === 0
-            ? <p className="py-6 text-sm text-slate-500">No quotations yet.</p>
+            ? <p className="py-6 text-sm text-slate-600">No quotations yet.</p>
             : (
               <>
                 <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">
@@ -125,14 +125,14 @@ export default function Dashboard() {
 
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <SectionTitle>Recent activity</SectionTitle>
-        {docs.length === 0 && <p className="py-4 text-sm text-slate-500">No documents yet. Add a customer, then create a quotation.</p>}
+        {docs.length === 0 && <p className="py-4 text-sm text-slate-600">No documents yet. Add a customer, then create a quotation.</p>}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
             <tbody>
               {docs.slice(0, 8).map((d) => (
                 <tr key={d.id} className="border-b border-slate-100 last:border-0">
                   <td className="py-2.5"><Link className="font-medium text-brand-700 hover:underline" to={`/${d.kind}s/${d.id}`}>{d.number ?? '(draft)'}</Link></td>
-                  <td className="capitalize text-slate-500">{d.kind}</td>
+                  <td className="capitalize text-slate-600">{d.kind}</td>
                   <td>{d.billTo.name}</td>
                   <td><StatusBadge status={d.status} /></td>
                   <td className="text-right tabular-nums">₹ {fmtPaise(paise(d))}</td>

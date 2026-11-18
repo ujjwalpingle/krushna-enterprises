@@ -53,7 +53,7 @@ export default function Layout() {
             <Logo size={38} />
             <div>
               <div className="font-serif text-base font-semibold leading-tight text-slate-700">Krushna Enterprises</div>
-              <div className="mt-0.5 text-xs text-slate-400">Quotations &amp; Billing</div>
+              <div className="mt-0.5 text-xs text-slate-500">Quotations &amp; Billing</div>
             </div>
           </div>
         </div>

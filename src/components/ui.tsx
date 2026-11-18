@@ -1,7 +1,7 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 export const inputCls =
-  'w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-base shadow-sm transition focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none sm:text-sm'
+  'w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-base shadow-sm transition focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-600 disabled:shadow-none sm:text-sm'
 
 export function Button({
   variant = 'primary',
@@ -46,7 +46,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       <div className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-lg sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} className="text-slate-500 hover:text-slate-700" aria-label="Close">✕</button>
+          <button type="button" onClick={onClose} className="text-slate-600 hover:text-slate-700" aria-label="Close">✕</button>
         </div>
         {children}
       </div>
@@ -102,7 +102,7 @@ export function useList<T extends { id: string }>(load: () => Promise<T[]>) {
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="border-b border-slate-200 pb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">{children}</h2>
+  return <h2 className="border-b border-slate-200 pb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600">{children}</h2>
 }
 
 export function SearchBar({ value, onChange, placeholder = 'Search…', children }: { value: string; onChange: (v: string) => void; placeholder?: string; children?: ReactNode }) {
