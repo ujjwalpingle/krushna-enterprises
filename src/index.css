@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
-/* Soft, muted blue-green brand palette */
+/* Nature palette: forest greens with a sunny gold accent */
 @theme {
-  --color-brand-50: #e9f1f3;
-  --color-brand-100: #d3e3e8;
-  --color-brand-200: #b0cdd6;
-  --color-brand-300: #86b0bd;
-  --color-brand-400: #5e96a7;
-  --color-brand-500: #46808f;
-  --color-brand-600: #356b7b;
-  --color-brand-700: #2a5664;
-  --color-brand-800: #1f424e;
+  --color-brand-50: #eef4ec;
+  --color-brand-100: #dbe9d8;
+  --color-brand-200: #b9d4b4;
+  --color-brand-300: #91b78d;
+  --color-brand-400: #689b69;
+  --color-brand-500: #4c8450;
+  --color-brand-600: #3a6f43;
+  --color-brand-700: #2e5836;
+  --color-brand-800: #22432a;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   /* Layered, soft shadows give cards a premium feel */
   --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
@@ -20,5 +20,5 @@
 @layer base {
   html { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11', 'ss01'; }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand-400); outline-offset: 2px; }
-  body { background: #edf2f3; color: #2c3a47; }
+  body { background: #eef2e9; color: #2b3a2f; }
 }
