@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { Button, Field, Modal, PageHeader, inputCls, useList } from './ui'
+import { Button, Field, Modal, PageHeader, SearchBar, inputCls, useList } from './ui'
 import type { Repo } from '../lib/storage'
 
 export type FieldDef<T> = { key: keyof T & string; label: string; type?: 'text' | 'number' | 'textarea'; list?: boolean }
@@ -11,6 +11,8 @@ export default function CrudPage<T extends { id: string }>({
   const { items, reload } = useList(load)
   const [edit, setEdit] = useState<T | null>(null)
   const [err, setErr] = useState('')
+  const [q, setQ] = useState('')
+  const shown = items?.filter((it) => !q.trim() || fields.some((f) => String(it[f.key] ?? '').toLowerCase().includes(q.trim().toLowerCase())))
 
   async function save() {
     if (!edit) return
@@ -22,13 +24,14 @@ export default function CrudPage<T extends { id: string }>({
   return (
     <div>
       <PageHeader title={title}>{toolbar?.(reload)}<Button onClick={() => setEdit(blank())}>+ Add {noun}</Button></PageHeader>
+      <SearchBar value={q} onChange={setQ} placeholder={`Search ${noun}s…`} />
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[560px] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
             <tr>{fields.filter((f) => f.list).map((f) => <th key={f.key} className="px-4 py-2.5">{f.label}</th>)}<th /></tr>
           </thead>
           <tbody>
-            {items?.map((it) => (
+            {shown?.map((it) => (
               <tr key={it.id} className="border-t border-slate-100 transition hover:bg-slate-50">
                 {fields.filter((f) => f.list).map((f) => <td key={f.key} className="px-4 py-2.5">{String(it[f.key] ?? '')}</td>)}
                 <td className="space-x-2 whitespace-nowrap px-4 py-2.5 text-right">
@@ -38,7 +41,7 @@ export default function CrudPage<T extends { id: string }>({
                 </td>
               </tr>
             ))}
-            {items?.length === 0 && <tr><td className="px-3 py-6 text-center text-slate-500" colSpan={9}>No {noun}s yet.</td></tr>}
+            {shown?.length === 0 && <tr><td className="px-3 py-6 text-center text-slate-500" colSpan={9}>{q ? `No ${noun}s match “${q}”.` : `No ${noun}s yet.`}</td></tr>}
           </tbody>
         </table>
       </div>

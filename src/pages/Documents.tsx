@@ -1,26 +1,48 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { docsRepo } from '../lib/storage'
-import { Button, PageHeader, StatusBadge, useList } from '../components/ui'
+import { Button, PageHeader, SearchBar, StatusBadge, inputCls, useList } from '../components/ui'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
 import { payState } from '../lib/payments'
-import type { DocKind } from '../lib/types'
+import type { Doc, DocKind } from '../lib/types'
+
+const totalOf = (d: Doc) =>
+  (d.totals ?? computeTotals(d.lines, isIntraState(d.placeOfSupply, d.company?.state ?? 'Maharashtra') ? 'intra' : 'inter', d.finalAmount)).grandTotal
 
 export default function Documents({ kind }: { kind: DocKind }) {
   const load = useCallback(async () => (await docsRepo.list()).filter((d) => d.kind === kind).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [kind])
   const { items, reload } = useList(load)
+  const [q, setQ] = useState('')
+  const [status, setStatus] = useState('')
+  const [pay, setPay] = useState('')
+  const needle = q.trim().toLowerCase()
+  const shown = items?.filter((d) =>
+    (!needle || [d.number ?? '', d.billTo.name, d.billTo.address, d.date].some((x) => x.toLowerCase().includes(needle))) &&
+    (!status || d.status === status) &&
+    (!pay || (d.status === 'issued' && payState(d, totalOf(d)) === pay)))
+  const statuses = kind === 'quotation' ? ['draft', 'sent', 'accepted', 'rejected', 'converted'] : ['draft', 'issued', 'cancelled']
   const label = kind === 'quotation' ? 'Quotation' : 'Invoice'
   return (
     <div>
       <PageHeader title={`${label}s`}><Link to={`/${kind}s/new`}><Button>+ New {label}</Button></Link></PageHeader>
+      <SearchBar value={q} onChange={setQ} placeholder="Search number, customer, date…">
+        <select className={`${inputCls} !w-auto`} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">All statuses</option>{statuses.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
+        </select>
+        {kind === 'invoice' && (
+          <select className={`${inputCls} !w-auto`} value={pay} onChange={(e) => setPay(e.target.value)}>
+            <option value="">All payments</option><option value="due">Unpaid</option><option value="partial">Partly paid</option><option value="paid">Paid</option>
+          </select>
+        )}
+      </SearchBar>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[560px] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
             <tr><th className="px-4 py-2.5">Number</th><th className="px-4 py-2.5">Date</th><th className="px-4 py-2.5">Customer</th><th className="px-4 py-2.5">Status</th>{kind === 'invoice' && <th className="px-4 py-2.5">Payment</th>}<th className="px-4 py-2.5 text-right">Grand total</th><th /></tr>
           </thead>
           <tbody>
-            {items?.map((d) => {
-              const t = d.totals ?? computeTotals(d.lines, isIntraState(d.placeOfSupply, d.company?.state ?? 'Maharashtra') ? 'intra' : 'inter', d.finalAmount)
+            {shown?.map((d) => {
+              const t = { grandTotal: totalOf(d) }
               return (
                 <tr key={d.id} className="border-t border-slate-100 transition hover:bg-slate-50">
                   <td className="px-4 py-2.5"><Link className="underline" to={`/${kind}s/${d.id}`}>{d.number ?? '(draft)'}</Link></td>
@@ -34,7 +56,7 @@ export default function Documents({ kind }: { kind: DocKind }) {
                 </tr>
               )
             })}
-            {items?.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">Nothing here yet.</td></tr>}
+            {shown?.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">{items?.length ? 'No documents match your search.' : 'Nothing here yet.'}</td></tr>}
           </tbody>
         </table>
       </div>

@@ -104,3 +104,12 @@ export function useList<T extends { id: string }>(load: () => Promise<T[]>) {
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className="border-b border-slate-200 pb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">{children}</h2>
 }
+
+export function SearchBar({ value, onChange, placeholder = 'Search…', children }: { value: string; onChange: (v: string) => void; placeholder?: string; children?: ReactNode }) {
+  return (
+    <div className="mb-4 flex flex-wrap gap-2">
+      <input type="search" className={`${inputCls} min-w-0 flex-1 sm:max-w-sm`} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      {children}
+    </div>
+  )
+}
