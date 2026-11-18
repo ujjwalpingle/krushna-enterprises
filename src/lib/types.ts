@@ -76,6 +76,28 @@ export type Package = {
   gstRate: number
 }
 
+/** Which line of the solar business a document belongs to. Documents saved before sections existed count as 'panel'. */
+export type Section = 'panel' | 'heater' | 'service'
+
+export type ServiceKind = 'Cleaning' | 'Repair' | 'AMC visit' | 'Inspection' | 'Other'
+
+/** A servicing visit for a customer's solar panel or water heater system. */
+export type ServiceVisit = {
+  id: string
+  customerId: string
+  system: 'panel' | 'heater'
+  kind: ServiceKind
+  /** Scheduled or actual visit date, YYYY-MM-DD. */
+  date: string
+  status: 'scheduled' | 'done'
+  /** Rupees charged, if any. */
+  charge: number
+  /** When marking done: date of the next visit to schedule automatically. */
+  nextDue: string
+  notes: string
+  createdAt: string
+}
+
 export type DocKind = 'quotation' | 'invoice'
 export type DocStatus =
   | 'draft'
@@ -103,6 +125,11 @@ export type Doc = {
   /** Manual final amount. null = automatic round to nearest rupee. */
   finalAmount: number | null
   notes: string
+  section?: Section
+  /** Plain bill: items and a total only, no GST lines (invoices). */
+  plain?: boolean
+  /** Printed as "SUB:-" under the customer. */
+  subject?: string
   /** Present only on rate quotations. */
   pkg?: Package
   /** Payments received (invoices). Rupees. */

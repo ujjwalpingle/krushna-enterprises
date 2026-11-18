@@ -5,7 +5,8 @@ import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, PANEL_MAKES, PANEL_WATTS, a
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
 import PaymentsPanel from '../components/PaymentsPanel'
 import { Button, Field, Modal, NumInput, PageHeader, SectionTitle, StatusBadge, inputCls } from '../components/ui'
-import type { Customer, Doc, DocKind, Line, Payment, Product, Settings } from '../lib/types'
+import { SECTIONS, sectionOf, withPlain } from '../lib/sections'
+import type { Customer, Doc, DocKind, Line, Payment, Product, Section, Settings } from '../lib/types'
 
 /** A rate quotation keeps one priced line (lump sum split into taxable + GST) so totals and invoicing work as usual. */
 function withPkgLines(d: Doc): Doc {
@@ -45,7 +46,9 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
         return
       }
       const d = newDoc(kind, st)
-      if (kind === 'quotation') d.pkg = newPackage()
+      const sec = (['panel', 'heater', 'service'] as const).find((x) => x === sp.get('section')) ?? 'panel'
+      d.section = sec
+      if (kind === 'quotation' && sec === 'panel') d.pkg = newPackage()
       const c = custs.find((x) => x.id === sp.get('customer'))
       if (c) {
         const party = { name: c.name, address: c.address, gstin: c.gstin }
@@ -60,7 +63,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
   const locked = isQ ? doc.status === 'converted' : doc.status !== 'draft'
   const company = doc.company ?? s
   const supply = isIntraState(doc.placeOfSupply, company.state) ? 'intra' : 'inter'
-  const eff = withPkgLines(doc)
+  const eff = withPlain(withPkgLines(doc))
   const t = locked && doc.totals ? doc.totals : computeTotals(eff.lines, supply, eff.finalAmount)
   const set = (p: Partial<Doc>) => setDoc({ ...doc, ...p })
   const setLine = (i: number, p: Partial<Line>) => set({ lines: doc.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) })
@@ -130,6 +133,14 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
     setMsg('Payment saved.')
   }
 
+  function changeSection(sec: Section) {
+    if (sec !== 'panel' && doc!.pkg) {
+      if (!confirm('Water heater and servicing quotations use the itemized layout. Remove the 20 kW rate-quotation content from this one?')) return
+      return set({ section: sec, pkg: undefined })
+    }
+    set({ section: sec })
+  }
+
   const statuses = ['draft', 'sent', 'accepted', 'rejected']
   const dis = locked
   const pkg = doc.pkg
@@ -149,7 +160,24 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
       <PageHeader title={`${isQ ? 'Quotation' : 'Invoice'} ${doc.number ?? '(new)'}`}>
         <StatusBadge status={doc.status} />
       </PageHeader>
-      {isQ && !pkg && !dis && (
+      {!dis && (
+        <div className="mb-4 flex flex-wrap items-end gap-3">
+          <Field label="Section" className="w-full sm:w-56">
+            <select className={inputCls} value={sectionOf(doc)} onChange={(e) => changeSection(e.target.value as Section)}>
+              {SECTIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+          </Field>
+          {!isQ && (
+            <Field label="Bill type" className="w-full sm:w-64">
+              <select className={inputCls} value={doc.plain ? 'plain' : 'gst'} onChange={(e) => set({ plain: e.target.value === 'plain' })}>
+                <option value="gst">Tax invoice (with GST)</option>
+                <option value="plain">Plain bill (no GST)</option>
+              </select>
+            </Field>
+          )}
+        </div>
+      )}
+      {isQ && !pkg && !dis && sectionOf(doc) === 'panel' && (
         <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm text-brand-700">
           <span>This quotation is in the itemized (invoice-style) layout.</span>
           <Button onClick={() => set({ pkg: { ...newPackage(), total: Math.round(t.grandTotal / 100) } })}>Switch to rate-quotation format</Button>
@@ -188,21 +216,22 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
           ))}
         </div>
 
+        {!pkg && <Field label="Subject (printed as SUB:-)"><input disabled={dis} className={inputCls} placeholder="e.g. Bill for raw material supply (solar water heater)" value={doc.subject ?? ''} onChange={(e) => set({ subject: e.target.value })} /></Field>}
         <SectionTitle>{pkg ? 'Quotation content' : 'Items'}</SectionTitle>
         {pkg ? <PackageEditor pkg={pkg} setPkg={setPkg} dis={dis} t={t} /> : (<>
-        <div className="overflow-x-auto"><table className="min-w-[700px] w-full text-sm">
+        <div className="overflow-x-auto"><table className={`${doc.plain ? 'min-w-[560px]' : 'min-w-[700px]'} w-full text-sm`}>
           <thead className="text-left text-xs uppercase text-slate-600">
-            <tr><th>Description</th><th className="w-28">HSN/SAC</th><th className="w-20">Qty</th><th className="w-28">Rate</th><th className="w-20">GST %</th><th className="w-28 text-right">Amount</th><th className="w-8" /></tr>
+            <tr><th>Description</th>{!doc.plain && <th className="w-28">HSN/SAC</th>}<th className="w-20">Qty</th><th className="w-28">Rate</th>{!doc.plain && <th className="w-20">GST %</th>}<th className="w-28 text-right">Amount</th><th className="w-8" /></tr>
           </thead>
           <tbody>
             {doc.lines.map((l, i) => {
               return (
                 <tr key={l.id}>
                   <td className="py-1 pr-2"><input disabled={dis} className={inputCls} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></td>
-                  <td className="pr-2"><input disabled={dis} className={inputCls} value={l.hsn} onChange={(e) => setLine(i, { hsn: e.target.value })} /></td>
+                  {!doc.plain && <td className="pr-2"><input disabled={dis} className={inputCls} value={l.hsn} onChange={(e) => setLine(i, { hsn: e.target.value })} /></td>}
                   <td className="pr-2"><NumInput disabled={dis} value={l.qty} onChange={(n) => setLine(i, { qty: n })} /></td>
                   <td className="pr-2"><NumInput disabled={dis} value={l.rate} onChange={(n) => setLine(i, { rate: n })} /></td>
-                  <td className="pr-2"><NumInput disabled={dis} value={l.gstRate} onChange={(n) => setLine(i, { gstRate: n })} /></td>
+                  {!doc.plain && <td className="pr-2"><NumInput disabled={dis} value={l.gstRate} onChange={(n) => setLine(i, { gstRate: n })} /></td>}
                   <td className="text-right">{fmtPaise(Math.round(l.qty * l.rate * 100))}</td>
                   <td>{!dis && <button type="button" className="text-red-600" onClick={() => set({ lines: doc.lines.filter((_, j) => j !== i) })} aria-label="Remove line">✕</button>}</td>
                 </tr>
@@ -226,7 +255,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
         )}
 
         <div className="ml-auto w-full space-y-1 text-sm sm:w-96">
-          {t.groups.map((g, i) => (
+          {!doc.plain && t.groups.map((g, i) => (
             <div key={i} className="border-b border-slate-100 pb-1">
               <div className="flex justify-between"><span>Taxable @ {g.gstRate}%</span><span>{fmtPaise(g.taxable)}</span></div>
               {t.supply === 'intra'
@@ -236,7 +265,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
             </div>
           ))}
           <div className="flex justify-between font-medium"><span>Total</span><span>{fmtPaise(t.total)}</span></div>
-          <div className="flex justify-between"><span>Round off</span><span>{fmtPaise(t.roundOff)}</span></div>
+          {!doc.plain && <div className="flex justify-between"><span>Round off</span><span>{fmtPaise(t.roundOff)}</span></div>}
           <div className="flex items-center justify-between gap-2">
             <span>Final amount (optional override)</span>
             <input disabled={dis} type="number" step="0.01" placeholder="auto" className={`${inputCls} !w-32 text-right`}

@@ -26,9 +26,9 @@ const up = (x: string) => x.toUpperCase()
 const dmy = (d: string) => d.split('-').reverse().join('-')
 const B = { borderWidth: 0.7, borderColor: '#000' }
 
-function Grid({ widths, head, rows, boldLast }: { widths: string[]; head: string[]; rows: string[][]; boldLast?: boolean }) {
+function Grid({ widths, head, rows, boldLast, aligns }: { widths: string[]; head: string[]; rows: string[][]; boldLast?: boolean; aligns?: ('center' | 'left' | 'right')[] }) {
   const cell = (w: string, i: number, bold?: boolean) => ({
-    width: w, paddingVertical: 3, paddingHorizontal: 6, textAlign: (i === 0 ? 'center' : 'left') as 'center' | 'left',
+    width: w, paddingVertical: 3, paddingHorizontal: 6, textAlign: aligns?.[i] ?? (i === 0 ? 'center' : 'left'),
     borderLeftWidth: i ? 0.7 : 0, borderColor: '#000', fontFamily: bold ? 'Times-Bold' : 'Times-Roman',
   })
   return (
@@ -116,8 +116,64 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
   )
 }
 
+/** Plain bill: items and a total only, no GST lines (matches the INV-2026-005 sample). */
+function PlainBillPdf({ doc, company: c, totals: t }: { doc: Doc; company: Settings; totals: Totals }) {
+  const lines = t.groups.flatMap((g) => g.lines)
+  const rate = (i: number) => (doc.lines[i] ? doc.lines[i].rate.toFixed(2) : '')
+  const rows = lines.map((l, i) => [String(l.serial), l.description, fmtQty(l.qty), rate(i), fmtPaise(l.amount)])
+  rows.push(...(t.roundOff !== 0 ? [['', 'Round off', '', '', fmtPaise(t.roundOff)]] : []), ['', 'TOTAL', '', '', fmtPaise(t.grandTotal)])
+  return (
+    <Document title={`Bill ${doc.number ?? ''}`}>
+      <Page size="A4" style={[S.page, { fontSize: 10.5, paddingTop: 28, paddingBottom: 44 }]}>
+        <View style={{ alignItems: 'center', marginBottom: 4 }}><LogoPdf size={56} /></View>
+        <Text style={[S.c, S.b, { fontSize: 17 }]}>{up(c.businessName)}</Text>
+        <Text style={[S.c, { marginTop: 3 }]}>{up(c.address)}</Text>
+        <Text style={S.c}>PHONE: {c.phone}    EMAIL: {c.email}</Text>
+        <Text style={[S.c, S.b]}>GSTIN: {c.gstin}</Text>
+        <View style={{ borderBottomWidth: 0.7, marginTop: 8, marginBottom: 12 }} />
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={S.b}>TO,</Text>
+          <Text style={S.b}>BILL NO:- {doc.number ?? ''}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={[S.b, { maxWidth: '65%' }]}>{up(doc.billTo.name)}</Text>
+          <Text style={S.b}>DATE:- {dmy(doc.date).replace(/-/g, '/')}</Text>
+        </View>
+        {doc.billTo.address ? <Text style={[S.b, { maxWidth: '65%' }]}>{up(doc.billTo.address)}</Text> : null}
+        {doc.billTo.gstin ? <Text style={S.b}>GSTIN: {doc.billTo.gstin}</Text> : null}
+        {doc.subject ? <Text style={[S.b, { marginTop: 14 }]}>SUB:- {up(doc.subject)}</Text> : null}
+
+        <Grid widths={['10%', '42%', '12%', '16%', '20%']} head={['Sr. No.', 'Description', 'Qty', 'Rate (Rs.)', 'Amount (Rs.)']}
+          aligns={['center', 'left', 'center', 'right', 'right']} rows={rows} boldLast />
+        <Text style={{ marginTop: 8 }}><Text style={S.b}>AMOUNT IN WORDS: </Text>RUPEES {up(t.words)}</Text>
+        {doc.notes ? <Text style={{ marginTop: 6 }}>{doc.notes}</Text> : null}
+
+        <View wrap={false} style={{ marginTop: 14, width: '60%' }}>
+          <View style={B}>
+            <Text style={[S.b, { textAlign: 'center', padding: 3, borderBottomWidth: 0.7 }]}>BANK DETAILS</Text>
+            {([['Bank Name', c.bankName], ['A/C', c.bankAccount], ['IFSC', c.ifsc], ...(c.bankBranch ? [['Branch', c.bankBranch]] : [])] as string[][]).map(([k, v], i, a) => (
+              <View key={k} style={{ flexDirection: 'row', borderBottomWidth: i === a.length - 1 ? 0 : 0.7 }}>
+                <Text style={[S.b, { width: '35%', padding: 3 }]}>{k}</Text><Text style={{ padding: 3, borderLeftWidth: 0.7 }}>{v}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View wrap={false} style={{ marginTop: 24 }}>
+          <Text style={S.b}>FOR {up(c.businessName)}</Text>
+          <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
+          <Text style={S.b}>AUTHORISED SIGNATORY</Text>
+        </View>
+        <Text fixed style={{ position: 'absolute', bottom: 24, right: 42, fontSize: 9 }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+      </Page>
+    </Document>
+  )
+}
+
 export default function DocumentPdf({ doc, company: c, totals: t }: { doc: Doc; company: Settings; totals: Totals }) {
   if (doc.pkg) return <PackagePdf doc={doc} company={c} totals={t} />
+  if (doc.plain && doc.kind === 'invoice') return <PlainBillPdf doc={doc} company={c} totals={t} />
   const inv = doc.kind === 'invoice'
   const pct = (n: number) => `${Number(n.toFixed(2))}%`
   const contact = `Phone: ${c.phone}    Email: ${c.email}`
@@ -150,6 +206,7 @@ export default function DocumentPdf({ doc, company: c, totals: t }: { doc: Doc; 
           </View>
         </View>
 
+        {doc.subject ? <Text style={[S.b, { marginBottom: 8 }]}>SUB:- {up(doc.subject)}</Text> : null}
         <View style={[S.row, S.b, { borderTopWidth: 0.7 }]} wrap={false}>
           <Text style={[{ width: W.sr, padding: 3, textAlign: 'center' }]}>Sr. No</Text>
           <Text style={[S.cell, { width: W.desc }]}>Description of Goods</Text>

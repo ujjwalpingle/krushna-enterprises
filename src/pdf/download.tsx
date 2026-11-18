@@ -6,7 +6,7 @@ import type { Totals } from '../lib/totals'
 /** Phones: opens the share sheet with the PDF attached (WhatsApp, email...). Otherwise downloads it and opens WhatsApp with a message. */
 /** e.g. "Krushna Enterprises Quotation - Range Forest Officer.pdf" */
 export function pdfFileName(doc: Doc, company: Settings): string {
-  const kind = doc.kind === 'invoice' ? 'Invoice' : 'Quotation'
+  const kind = doc.kind === 'quotation' ? 'Quotation' : doc.plain ? 'Bill' : 'Invoice'
   const clean = (x: string) => x.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()
   const customer = clean(doc.billTo.name)
   const base = clean(`${company.businessName} ${kind}${customer ? ` - ${customer}` : ''}`).slice(0, 120).trim()

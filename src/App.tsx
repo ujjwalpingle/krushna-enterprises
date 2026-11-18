@@ -7,6 +7,7 @@ import DocEditor from './pages/DocEditor'
 import Documents from './pages/Documents'
 import Login from './pages/Login'
 import Products from './pages/Products'
+import Services from './pages/Services'
 import Settings from './pages/Settings'
 
 function RequireAuth() {
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="/quotations/:id" element={<DocEditor kind="quotation" />} />
         <Route path="/invoices" element={<Documents kind="invoice" />} />
         <Route path="/invoices/:id" element={<DocEditor kind="invoice" />} />
+        <Route path="/services" element={<Services />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

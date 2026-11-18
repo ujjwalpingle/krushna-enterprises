@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { docsRepo } from '../lib/storage'
+import { docsRepo, servicesRepo } from '../lib/storage'
+import { visitState } from '../lib/services'
 import { Button, SectionTitle, StatusBadge } from '../components/ui'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
 import { financialYear } from '../lib/numbering'
 import { paidPaise } from '../lib/payments'
-import type { Doc } from '../lib/types'
+import type { Doc, ServiceVisit } from '../lib/types'
 
 const paise = (d: Doc) =>
   (d.totals ?? computeTotals(d.lines, isIntraState(d.placeOfSupply, d.company?.state ?? 'Maharashtra') ? 'intra' : 'inter', d.finalAmount)).grandTotal
@@ -35,9 +36,11 @@ function Card({ label, value, sub, to }: { label: string; value: string; sub: st
 export default function Dashboard() {
   const [now] = useState(() => new Date())
   const [docs, setDocs] = useState<Doc[]>([])
+  const [visits, setVisits] = useState<ServiceVisit[]>([])
   useEffect(() => {
     (async () => {
-      const d = await docsRepo.list()
+      const [d, sv] = await Promise.all([docsRepo.list(), servicesRepo.list()])
+      setVisits(sv)
       setDocs(d.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
     })()
   }, [])
@@ -58,12 +61,14 @@ export default function Dashboard() {
     })
     return {
       outstanding: issued.reduce((s, d) => s + Math.max(0, paise(d) - paidPaise(d)), 0), unpaid: issued.filter((d) => paidPaise(d) < paise(d)).length,
+      overdueVisits: visits.filter((v) => visitState(v, today) === 'overdue').length,
+      soonVisits: visits.filter((v) => visitState(v, today) === 'soon').length,
       fy, open, won, openValue: sum(open), wonValue: sum(won), billedFy, billedValue: sum(billedFy), months,
       max: Math.max(1, ...months.map((x) => x.v)),
       pipe: PIPE.map(([s, c]) => ({ s, c, n: quotes.filter((x) => x.status === s).length })),
       totalQ: quotes.length,
     }
-  }, [docs, now])
+  }, [docs, visits, now])
 
   return (
     <div className="space-y-6">
@@ -80,10 +85,11 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Card label="Open quotations" value={String(m.open.length)} sub={`${inr(m.openValue)} awaiting decision`} to="/quotations" />
         <Card label="Won, to invoice" value={String(m.won.length)} sub={`${inr(m.wonValue)} accepted`} to="/quotations" />
         <Card label={`Billed FY ${m.fy}`} value={inr(m.billedValue)} sub={`${m.billedFy.length} invoice${m.billedFy.length === 1 ? '' : 's'} issued`} to="/invoices" />
+        <Card label="Service visits" value={String(m.overdueVisits + m.soonVisits)} sub={`${m.overdueVisits} overdue · ${m.soonVisits} in next 7 days`} to="/services" />
         <Card label="Outstanding" value={inr(m.outstanding)} sub={`${m.unpaid} invoice${m.unpaid === 1 ? '' : 's'} with balance due`} to="/invoices" />
       </div>
 

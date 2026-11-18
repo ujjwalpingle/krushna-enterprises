@@ -1,4 +1,4 @@
-import type { Customer, Doc, Product, Settings } from './types'
+import type { Customer, Doc, Product, ServiceVisit, Settings } from './types'
 import { DEFAULT_SETTINGS } from './defaults'
 import { financialYear, formatNumber } from './numbering'
 import { isCloud, supabase } from './supabase'
@@ -9,7 +9,7 @@ import { isCloud, supabase } from './supabase'
  * async and goes through a Repo interface so the screens never know which.
  */
 const NS = 'krushna:'
-const DATA_KEYS = ['customers', 'products', 'docs', 'settings', 'counters']
+const DATA_KEYS = ['customers', 'products', 'docs', 'services', 'settings', 'counters']
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -83,6 +83,7 @@ function createRepo<T extends { id: string }>(name: string, table = name): Repo<
 
 export const customersRepo = createRepo<Customer>('customers')
 export const productsRepo = createRepo<Product>('products')
+export const servicesRepo = createRepo<ServiceVisit>('services')
 export const docsRepo = createRepo<Doc>('docs', 'documents')
 
 export async function getSettings(): Promise<Settings> {
@@ -136,7 +137,7 @@ export function importBackup(json: string): void {
 /** Copies everything saved in this browser into the cloud database (one-time migration). */
 export async function importLocalToCloud(): Promise<string> {
   if (!isCloud) throw new Error('Cloud database is not configured.')
-  const tables: [string, string][] = [['customers', 'customers'], ['products', 'products'], ['docs', 'documents']]
+  const tables: [string, string][] = [['customers', 'customers'], ['products', 'products'], ['docs', 'documents'], ['services', 'services']]
   const counts: string[] = []
   for (const [key, table] of tables) {
     const rows = load<{ id: string }[]>(key, [])

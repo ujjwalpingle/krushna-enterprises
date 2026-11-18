@@ -42,3 +42,15 @@ it('renders the 20 kW rate quotation (Rs 9,65,000 inclusive of GST)', async () =
   expect(buf.subarray(0, 4).toString()).toBe('%PDF')
   if (process.env.PDF_OUT2) writeFileSync(process.env.PDF_OUT2, buf)
 })
+
+it('renders the INV-2026-005 plain bill (solar water heater, Rs 11,200)', async () => {
+  const lines: Line[] = [L('Solar Tube 58-1800', '', 5, 1500, 0), L('Gas Kit 58-1800', '', 20, 150, 0), L('Kitech FTA & Jointer', '', 1, 700, 0)]
+  const t = computeTotals(lines, 'intra', null)
+  expect(t.grandTotal).toBe(1120000)
+  const doc: Doc = { id: 'b', kind: 'invoice', number: 'INV-2026-005', date: '2026-08-23', validUntil: '', status: 'issued', customerId: null, plain: true, section: 'heater',
+    subject: 'Bill for raw material supply (Solar Water Heater)', billTo: { name: 'Office of the Forest Range Officer, Nashik', address: '', gstin: '' },
+    shipTo: { name: '', address: '', gstin: '' }, placeOfSupply: 'Maharashtra', lines, finalAmount: null, notes: '', createdAt: '', updatedAt: '' }
+  const buf = await renderToBuffer(<DocumentPdf doc={doc} company={DEFAULT_SETTINGS} totals={t} />)
+  expect(buf.subarray(0, 4).toString()).toBe('%PDF')
+  if (process.env.PDF_OUT3) writeFileSync(process.env.PDF_OUT3, buf)
+})
