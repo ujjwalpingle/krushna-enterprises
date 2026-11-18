@@ -1,0 +1,32 @@
+import type { Product } from './types'
+
+/** Standard solar materials. Prices are left at 0: set them on the Products page. HSN is filled only where it was already used on your invoices. */
+export const STANDARD_PRODUCTS: Omit<Product, 'id'>[] = [
+  { name: "Solar Panel 550W", hsn: '85414300', unit: 'Nos', price: 0, gstRate: 12 },
+  { name: "Solar Panel 600W", hsn: '85414300', unit: 'Nos', price: 0, gstRate: 12 },
+  { name: "Inverter 3kW, 1-Phase", hsn: '85044090', unit: 'Nos', price: 0, gstRate: 12 },
+  { name: "Polycab DC Cable 4 sqmm", hsn: '85446090', unit: 'Mtr', price: 0, gstRate: 18 },
+  { name: "Polycab AC Copper Wire 4/6 sqmm", hsn: '85446020', unit: 'Mtr', price: 0, gstRate: 18 },
+  { name: "Copper-Bonded Earthing Rod 14 mm", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "Lightning Arrester (L.A)", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "GI Material 50x50 / 40x40", hsn: '', unit: 'Kg', price: 0, gstRate: 18 },
+  { name: "MC4 Connector", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "Cable Tie / GI Wire", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "Earthing Powder", hsn: '', unit: 'Bag', price: 0, gstRate: 18 },
+  { name: "UPVC Pipe for LA 32mm", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "Insulation Tape R/Y/B/Black/Green", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "MCB 16A/20A/32A/63A with Cover 2P/4P", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "Meter Box Single/Double", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "ACDB / DCDB", hsn: '85381090', unit: 'Set', price: 0, gstRate: 18 },
+  { name: "Earthing Rod with Bag", hsn: '', unit: 'Set', price: 0, gstRate: 18 },
+  { name: "Flexible Pipe 25mm/20mm", hsn: '', unit: 'Mtr', price: 0, gstRate: 18 },
+  { name: "PVC Bend Ivory 25mm/20mm", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "PVC Elbow Ivory 25mm/20mm", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "PVC Conduit Pipe 25mm/20mm", hsn: '', unit: 'Mtr', price: 0, gstRate: 18 },
+  { name: "PVC T 25mm/20mm", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "Ring Type Lugs 4 sqmm/6 sqmm/10 sqmm", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "Earthing Cover PVC/Cement Chamber", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "Saddle", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+  { name: "Fabrication Structure", hsn: '73089090', unit: 'Set', price: 0, gstRate: 18 },
+  { name: "Installation and Labor Charges", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },
+]

@@ -5,8 +5,8 @@ import type { Repo } from '../lib/storage'
 export type FieldDef<T> = { key: keyof T & string; label: string; type?: 'text' | 'number' | 'textarea'; list?: boolean }
 
 export default function CrudPage<T extends { id: string }>({
-  title, noun, repo, fields, blank, required, extra,
-}: { title: string; noun: string; repo: Repo<T>; fields: FieldDef<T>[]; blank: () => T; required: keyof T & string; extra?: (it: T) => ReactNode }) {
+  title, noun, repo, fields, blank, required, extra, toolbar,
+}: { title: string; noun: string; repo: Repo<T>; fields: FieldDef<T>[]; blank: () => T; required: keyof T & string; extra?: (it: T) => ReactNode; toolbar?: (reload: () => void) => ReactNode }) {
   const load = useCallback(() => repo.list(), [repo])
   const { items, reload } = useList(load)
   const [edit, setEdit] = useState<T | null>(null)
@@ -21,7 +21,7 @@ export default function CrudPage<T extends { id: string }>({
 
   return (
     <div>
-      <PageHeader title={title}><Button onClick={() => setEdit(blank())}>+ Add {noun}</Button></PageHeader>
+      <PageHeader title={title}>{toolbar?.(reload)}<Button onClick={() => setEdit(blank())}>+ Add {noun}</Button></PageHeader>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[560px] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
