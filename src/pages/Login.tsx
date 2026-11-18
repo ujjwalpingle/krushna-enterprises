@@ -19,20 +19,34 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-8 shadow-lg">
-        <div className="flex justify-center"><Logo size={56} /></div>
-        <h1 className="text-center font-serif text-2xl font-semibold">Krushna Enterprises</h1>
-        <p className="pb-2 text-center text-sm text-slate-500">Quotations &amp; Billing · Sign in to continue</p>
-        <Field label={isCloud ? 'Email' : 'Username'}>
-          <input autoFocus autoComplete="username" className={inputCls} value={user} onChange={(e) => setUser(e.target.value)} />
-        </Field>
-        <Field label="Password">
-          <input type="password" autoComplete="current-password" className={inputCls} value={pw} onChange={(e) => setPw(e.target.value)} />
-        </Field>
-        {err && <p className="text-sm text-red-700">{err}</p>}
-        <Button type="submit" className="w-full">Sign in</Button>
-      </form>
+    <div className="flex min-h-screen">
+      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-600 to-brand-800 p-12 text-white lg:flex">
+        <div className="flex items-center gap-3"><Logo size={44} /><span className="font-serif text-xl font-semibold">Krushna Enterprises</span></div>
+        <div className="space-y-3">
+          <p className="font-serif text-3xl font-semibold leading-snug">Rooftop solar projects,<br />quoted and billed with care.</p>
+          <p className="max-w-sm text-sm text-white/70">Quotations, GST invoices and payments, all in one place.</p>
+        </div>
+        <p className="text-xs text-white/50">Nashik, Maharashtra</p>
+        <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="pointer-events-none absolute -right-8 top-24 h-40 w-40 rounded-full bg-white/5" />
+      </div>
+      <div className="flex flex-1 items-center justify-center bg-slate-50 p-6">
+        <form onSubmit={submit} className="w-full max-w-sm space-y-4">
+          <div className="flex items-center gap-3 lg:hidden"><Logo size={44} /><span className="font-serif text-xl font-semibold">Krushna Enterprises</span></div>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-800">Welcome back</h1>
+            <p className="mt-1 text-sm text-slate-500">Sign in to continue</p>
+          </div>
+          <Field label={isCloud ? 'Email' : 'Username'}>
+            <input autoFocus autoComplete="username" className={inputCls} value={user} onChange={(e) => setUser(e.target.value)} />
+          </Field>
+          <Field label="Password">
+            <input type="password" autoComplete="current-password" className={inputCls} value={pw} onChange={(e) => setPw(e.target.value)} />
+          </Field>
+          {err && <p className="text-sm text-red-700">{err}</p>}
+          <Button type="submit" className="w-full !py-2.5">Sign in</Button>
+        </form>
+      </div>
     </div>
   )
 }

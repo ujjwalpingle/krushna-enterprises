@@ -10,9 +10,15 @@
   --color-brand-500: #6491a1;
   --color-brand-600: #55808f;
   --color-brand-700: #456a77;
+  --color-brand-800: #3a5963;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Layered, soft shadows give cards a premium feel */
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 12px 32px -8px rgb(16 24 40 / 0.14), 0 4px 8px -4px rgb(16 24 40 / 0.06);
 }
 
 @layer base {
-  html { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  html { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11', 'ss01'; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand-400); outline-offset: 2px; }
   body { background: #f4f7f7; color: #3f4d5a; }
 }

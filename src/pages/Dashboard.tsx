@@ -24,9 +24,9 @@ const PIPE: [string, string][] = [
 
 function Card({ label, value, sub, to }: { label: string; value: string; sub: string; to: string }) {
   return (
-    <Link to={to} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-300 hover:shadow">
+    <Link to={to} className="rounded-xl border border-t-2 border-slate-200 border-t-brand-300 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight text-slate-700">{value}</div>
+      <div className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-slate-800">{value}</div>
       <div className="mt-1 text-xs text-slate-500">{sub}</div>
     </Link>
   )

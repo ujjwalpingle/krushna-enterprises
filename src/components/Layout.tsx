@@ -21,7 +21,7 @@ export default function Layout() {
         <NavLink
           key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}
           className={({ isActive }) =>
-            `block rounded-md px-3 py-2 text-sm transition ${isActive ? 'bg-brand-50 font-medium text-brand-700' : 'hover:bg-slate-100 hover:text-slate-700'}`}
+            `relative block rounded-md px-3 py-2 text-sm transition ${isActive ? 'bg-brand-50 font-medium text-brand-700 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand-500' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'}`}
         >
           {label}
         </NavLink>
