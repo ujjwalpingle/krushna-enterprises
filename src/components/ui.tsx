@@ -34,7 +34,7 @@ export function Field({ label, children, className = '' }: { label: string; chil
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-700">{title}</h1>
       <div className="flex gap-2">{children}</div>
     </div>
   )
@@ -46,7 +46,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       <div className="w-full max-w-lg rounded-xl bg-white p-4 shadow-xl sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} className="text-slate-500 hover:text-slate-900" aria-label="Close">✕</button>
+          <button type="button" onClick={onClose} className="text-slate-500 hover:text-slate-700" aria-label="Close">✕</button>
         </div>
         {children}
       </div>

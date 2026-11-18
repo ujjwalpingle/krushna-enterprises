@@ -26,7 +26,7 @@ function Card({ label, value, sub, to }: { label: string; value: string; sub: st
   return (
     <Link to={to} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow">
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{value}</div>
+      <div className="mt-2 text-2xl font-semibold tracking-tight text-slate-700">{value}</div>
       <div className="mt-1 text-xs text-slate-500">{sub}</div>
     </Link>
   )
@@ -69,7 +69,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-700">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
             {now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Financial year {m.fy}
           </p>
