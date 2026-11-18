@@ -1,7 +1,7 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 export const inputCls =
-  'w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-base shadow-sm transition focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none sm:text-sm'
+  'w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-base shadow-sm transition focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none sm:text-sm'
 
 export function Button({
   variant = 'primary',
@@ -9,7 +9,7 @@ export function Button({
   ...p
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
   const v = {
-    primary: 'bg-blue-600 text-white shadow-sm hover:bg-blue-500',
+    primary: 'bg-brand-600 text-white shadow-sm hover:bg-brand-400',
     secondary: 'border border-slate-300 bg-white text-slate-800 shadow-sm hover:bg-slate-50',
     danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50',
   }[variant]
@@ -56,7 +56,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 
 const BADGE: Record<string, string> = {
   draft: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
-  sent: 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-current/20',
+  sent: 'bg-brand-50 text-brand-700 ring-1 ring-inset ring-current/20',
   accepted: 'bg-green-50 text-green-700 ring-1 ring-inset ring-current/20',
   rejected: 'bg-red-50 text-red-700 ring-1 ring-inset ring-current/20',
   converted: 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-current/20',

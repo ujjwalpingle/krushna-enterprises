@@ -18,7 +18,7 @@ export default function Products() {
   }
   return (
     <>
-      {msg && <p className="mb-3 rounded-lg bg-blue-50 p-2 text-sm text-blue-800">{msg}</p>}
+      {msg && <p className="mb-3 rounded-lg bg-brand-50 p-2 text-sm text-brand-700">{msg}</p>}
       <CrudPage<Product> title="Products" noun="product" repo={productsRepo} required="name"
         toolbar={(reload) => <Button variant="secondary" onClick={() => addStandard(reload)}>Add standard solar items</Button>}
         blank={() => ({ id: newId(), name: '', hsn: '', unit: 'Nos', price: 0, gstRate: 18 })}

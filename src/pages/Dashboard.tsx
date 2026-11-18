@@ -19,12 +19,12 @@ function inr(p: number): string {
 }
 
 const PIPE: [string, string][] = [
-  ['draft', 'bg-slate-300'], ['sent', 'bg-sky-400'], ['accepted', 'bg-emerald-500'], ['converted', 'bg-indigo-400'], ['rejected', 'bg-rose-400'],
+  ['draft', 'bg-slate-300'], ['sent', 'bg-sky-300'], ['accepted', 'bg-emerald-400'], ['converted', 'bg-indigo-300'], ['rejected', 'bg-rose-300'],
 ]
 
 function Card({ label, value, sub, to }: { label: string; value: string; sub: string; to: string }) {
   return (
-    <Link to={to} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow">
+    <Link to={to} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-300 hover:shadow">
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</div>
       <div className="mt-2 text-2xl font-semibold tracking-tight text-slate-700">{value}</div>
       <div className="mt-1 text-xs text-slate-500">{sub}</div>
@@ -94,7 +94,7 @@ export default function Dashboard() {
             {m.months.map((x) => (
               <div key={x.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                 <div className="text-[11px] tabular-nums text-slate-500">{x.v ? inr(x.v) : ''}</div>
-                <div className="w-full max-w-12 rounded-t bg-blue-500" style={{ height: `${Math.max(x.v ? 4 : 1, (x.v / m.max) * 100)}%`, opacity: x.v ? 1 : 0.25 }} title={`${x.label}: ${inr(x.v)}`} />
+                <div className="w-full max-w-12 rounded-t bg-brand-400" style={{ height: `${Math.max(x.v ? 4 : 1, (x.v / m.max) * 100)}%`, opacity: x.v ? 1 : 0.25 }} title={`${x.label}: ${inr(x.v)}`} />
                 <div className="text-xs text-slate-500">{x.label}</div>
               </div>
             ))}
@@ -131,7 +131,7 @@ export default function Dashboard() {
             <tbody>
               {docs.slice(0, 8).map((d) => (
                 <tr key={d.id} className="border-b border-slate-100 last:border-0">
-                  <td className="py-2.5"><Link className="font-medium text-blue-700 hover:underline" to={`/${d.kind}s/${d.id}`}>{d.number ?? '(draft)'}</Link></td>
+                  <td className="py-2.5"><Link className="font-medium text-brand-700 hover:underline" to={`/${d.kind}s/${d.id}`}>{d.number ?? '(draft)'}</Link></td>
                   <td className="capitalize text-slate-500">{d.kind}</td>
                   <td>{d.billTo.name}</td>
                   <td><StatusBadge status={d.status} /></td>

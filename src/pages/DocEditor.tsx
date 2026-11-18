@@ -150,7 +150,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
         <StatusBadge status={doc.status} />
       </PageHeader>
       {isQ && !pkg && !dis && (
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm text-brand-700">
           <span>This quotation is in the itemized (invoice-style) layout.</span>
           <Button onClick={() => set({ pkg: { ...newPackage(), total: Math.round(t.grandTotal / 100) } })}>Switch to rate-quotation format</Button>
         </div>
@@ -304,7 +304,7 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
           <div className="flex flex-wrap items-center gap-2">
             <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">System configuration</div>
             {!dis && [3, 5, 10, 20].map((k) => (
-              <button key={k} type="button" className="rounded-full border border-slate-300 bg-white px-3 py-0.5 text-xs font-medium text-slate-700 hover:border-blue-400 hover:text-blue-700"
+              <button key={k} type="button" className="rounded-full border border-slate-300 bg-white px-3 py-0.5 text-xs font-medium text-slate-700 hover:border-brand-400 hover:text-brand-700"
                 onClick={() => { const w = pkg.panelWatt || 600; cfg({ kw: k, panelWatt: w, panelCount: panelsFor(k, w) }) }}>{k} kW</button>
             ))}
           </div>
