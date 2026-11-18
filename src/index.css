@@ -22,3 +22,41 @@
   button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand-400); outline-offset: 2px; }
   body { background: #eef2e9; color: #2b3a2f; }
 }
+
+/* ---- Dark theme: remaps the colour scales the components already use ---- */
+html.dark {
+  color-scheme: dark;
+  --color-slate-50: #1b2620;
+  --color-slate-100: #212d26;
+  --color-slate-200: #2c3b32;
+  --color-slate-300: #3b4e42;
+  --color-slate-400: #6b8274;
+  --color-slate-500: #8ba093;
+  --color-slate-600: #a6b8ac;
+  --color-slate-700: #c3d1c8;
+  --color-slate-800: #dae5de;
+  --color-slate-900: #eef4f0;
+
+  --color-brand-50: #1c3022;
+  --color-brand-100: #24402c;
+  --color-brand-200: #2f5539;
+  --color-brand-300: #44784d;
+  --color-brand-400: #5f9b68;
+  --color-brand-500: #5a9a62;
+  --color-brand-600: #3f7d49;
+  --color-brand-700: #9bd0a0;
+  --color-brand-800: #1b3624;
+
+  --color-emerald-50: #183326; --color-emerald-700: #7fd9a6;
+  --color-sky-50: #15303d;     --color-sky-700: #86c8ea;
+  --color-red-50: #3a1f23;     --color-red-200: #6b3036; --color-red-300: #7d3b42; --color-red-600: #f2878d; --color-red-700: #f2999e;
+  --color-rose-50: #3a1f23;    --color-rose-700: #f2999e;
+  --color-purple-50: #2b2440;  --color-purple-700: #c5aaf2;
+  --color-amber-50: #3a3016;   --color-amber-700: #f0c66f; --color-amber-800: #f0c66f;
+  --color-green-50: #183326;   --color-green-700: #7fd9a6;
+  --color-blue-50: #15303d;    --color-blue-700: #86c8ea;
+  background: #0f1612;
+}
+html.dark body { background: #0f1612; color: #d3e0d7; }
+html.dark .bg-white { background-color: #18221b; }
+html.dark .bg-white\/95 { background-color: rgb(24 34 27 / 0.95); }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import Logo from './Logo'
 import { logout } from '../lib/auth'
+import { applyTheme, getTheme, type Theme } from '../lib/theme'
 
 const NAV = [
   ['/', 'Dashboard'],
@@ -15,6 +16,13 @@ const NAV = [
 export default function Layout() {
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
+  const [theme, setTheme] = useState<Theme>(getTheme())
+  const flip = () => { const t: Theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(t); setTheme(t) }
+  const themeBtn = (
+    <button type="button" onClick={flip} className="w-full rounded-md px-3 py-2 text-left text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-800">
+      {theme === 'dark' ? '☀ Light mode' : '☾ Dark mode'}
+    </button>
+  )
   const links = (
     <>
       {NAV.map(([to, label]) => (
@@ -41,6 +49,7 @@ export default function Layout() {
         {open && (
           <nav className="space-y-0.5 border-t border-slate-200 p-3 text-slate-600">
             {links}
+            {themeBtn}
             <button type="button" onClick={signOut} className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-left text-sm hover:bg-slate-100">Log out</button>
           </nav>
         )}
@@ -58,6 +67,7 @@ export default function Layout() {
           </div>
         </div>
         <nav className="flex-1 space-y-0.5 p-3">{links}</nav>
+        <div className="px-3">{themeBtn}</div>
         <button type="button" onClick={signOut}
           className="m-3 rounded-md border border-slate-300 px-3 py-2 text-left text-sm transition hover:bg-slate-100 hover:text-slate-700">Log out</button>
       </aside>
