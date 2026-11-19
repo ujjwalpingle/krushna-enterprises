@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { allocateNumber, customersRepo, docsRepo, getSettings, newId, productsRepo } from '../lib/storage'
 import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, PANEL_MAKES, PANEL_WATTS, applyConfig, newDoc, newPackage, panelsFor, today } from '../lib/defaults'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
+import { duplicateDoc } from '../lib/duplicate'
 import PaymentsPanel from '../components/PaymentsPanel'
 import { Button, Field, Modal, NumInput, PageHeader, SectionTitle, StatusBadge, inputCls } from '../components/ui'
 import { SECTIONS, sectionOf, withPlain } from '../lib/sections'
@@ -32,6 +33,8 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
   const [sp] = useSearchParams()
   const [newCust, setNewCust] = useState<Customer | null>(null)
   const [qNo, setQNo] = useState('')
+  const [drag, setDrag] = useState<number | null>(null)
+  const [over, setOver] = useState<number | null>(null)
   const isQ = kind === 'quotation'
 
   useEffect(() => {
@@ -67,6 +70,21 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
   const t = locked && doc.totals ? doc.totals : computeTotals(eff.lines, supply, eff.finalAmount)
   const set = (p: Partial<Doc>) => setDoc({ ...doc, ...p })
   const setLine = (i: number, p: Partial<Line>) => set({ lines: doc.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) })
+
+  function moveLine(from: number, to: number) {
+    if (from === to) return
+    const ls = [...doc!.lines]
+    const [m] = ls.splice(from, 1)
+    ls.splice(to, 0, m)
+    set({ lines: ls })
+  }
+
+  async function duplicate() {
+    if (!valid()) return
+    const c = await duplicateDoc(withPkgLines(doc!))
+    nav(`/${kind}s/${c.id}`)
+    setMsg('Duplicated – change the customer name and save.')
+  }
 
   function pickCustomer(cid: string) {
     const c = customers.find((x) => x.id === cid)
@@ -221,12 +239,17 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
         {pkg ? <PackageEditor pkg={pkg} setPkg={setPkg} dis={dis} t={t} /> : (<>
         <div className="overflow-x-auto"><table className={`${doc.plain ? 'min-w-[560px]' : 'min-w-[700px]'} w-full text-sm`}>
           <thead className="text-left text-xs uppercase text-slate-600">
-            <tr><th>Description</th>{!doc.plain && <th className="w-28">HSN/SAC</th>}<th className="w-20">Qty</th><th className="w-28">Rate</th>{!doc.plain && <th className="w-20">GST %</th>}<th className="w-28 text-right">Amount</th><th className="w-8" /></tr>
+            <tr><th className="w-6" /><th>Description</th>{!doc.plain && <th className="w-28">HSN/SAC</th>}<th className="w-20">Qty</th><th className="w-28">Rate</th>{!doc.plain && <th className="w-20">GST %</th>}<th className="w-28 text-right">Amount</th><th className="w-8" /></tr>
           </thead>
           <tbody>
             {doc.lines.map((l, i) => {
               return (
-                <tr key={l.id}>
+                <tr key={l.id} className={over === i && drag !== null && drag !== i ? 'border-t-2 border-brand-500' : ''}
+                  onDragOver={(e) => { if (drag !== null) { e.preventDefault(); setOver(i) } }}
+                  onDrop={(e) => { e.preventDefault(); if (drag !== null) moveLine(drag, i); setDrag(null); setOver(null) }}>
+                  <td className="w-6 pr-1">{!dis && <span draggable title="Drag to reorder" className="cursor-grab select-none text-slate-500 active:cursor-grabbing"
+                    onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; const tr = (e.target as HTMLElement).closest('tr'); if (tr) e.dataTransfer.setDragImage(tr, 10, 10) }}
+                    onDragEnd={() => { setDrag(null); setOver(null) }}>⋮⋮</span>}</td>
                   <td className="py-1 pr-2"><input disabled={dis} className={inputCls} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></td>
                   {!doc.plain && <td className="pr-2"><input disabled={dis} className={inputCls} value={l.hsn} onChange={(e) => setLine(i, { hsn: e.target.value })} /></td>}
                   <td className="pr-2"><NumInput disabled={dis} value={l.qty} onChange={(n) => setLine(i, { qty: n })} /></td>
@@ -285,6 +308,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
           {!dis && <Button onClick={() => save()}>Save</Button>}
           <Button variant="secondary" onClick={pdf}>Download PDF</Button>
           <Button variant="secondary" onClick={share}>Share</Button>
+          <Button variant="secondary" onClick={duplicate}>Duplicate</Button>
           {isQ && !dis && (
             <select className={`${inputCls} !w-36`} value={doc.status} onChange={(e) => set({ status: e.target.value as Doc['status'] })}>
               {statuses.map((x) => <option key={x}>{x}</option>)}

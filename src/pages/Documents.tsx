@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { docsRepo } from '../lib/storage'
+import { duplicateDoc } from '../lib/duplicate'
 import { Button, PageHeader, SearchBar, StatusBadge, inputCls, useList } from '../components/ui'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
 import { payState } from '../lib/payments'
@@ -13,6 +14,7 @@ const totalOf = (d: Doc) =>
 export default function Documents({ kind }: { kind: DocKind }) {
   const load = useCallback(async () => (await docsRepo.list()).filter((d) => d.kind === kind).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [kind])
   const { items, reload } = useList(load)
+  const nav = useNavigate()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [pay, setPay] = useState('')
@@ -56,7 +58,8 @@ export default function Documents({ kind }: { kind: DocKind }) {
                   <td className="px-4 py-2.5"><StatusBadge status={d.status} /></td>
                   {kind === 'invoice' && <td className="px-4 py-2.5 text-xs">{d.status === 'issued' ? { paid: 'Paid', partial: 'Partly paid', due: 'Unpaid' }[payState(d, t.grandTotal)] : '–'}</td>}
                   <td className="px-4 py-2.5 text-right">{fmtPaise(t.grandTotal)}</td>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                    <Button variant="secondary" onClick={async () => { const c = await duplicateDoc(d); nav(`/${kind}s/${c.id}`) }}>Duplicate</Button>{' '}
                     {d.status === 'draft' && <Button variant="danger" onClick={async () => { if (confirm('Delete this draft?')) { await docsRepo.remove(d.id); reload() } }}>Delete</Button>}
                   </td>
                 </tr>
