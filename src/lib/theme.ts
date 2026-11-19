@@ -1,9 +1,9 @@
 export type Theme = 'light' | 'dark'
 const KEY = 'krushna:theme'
 
-/** Dark is the default; the choice is remembered in this browser. */
+/** Light (ivory) is the default; the choice is remembered in this browser. */
 export function getTheme(): Theme {
-  try { return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark' } catch { return 'dark' }
+  try { return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light' } catch { return 'light' }
 }
 
 export function applyTheme(t: Theme): void {

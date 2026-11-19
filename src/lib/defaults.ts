@@ -114,3 +114,11 @@ export function newPackage(): Package {
     gstRate: 12,
   })
 }
+
+/** The standard 20 kW rate quotation, fully pre-loaded. Only the price, reference and the dropdowns need touching. */
+export function defaultPackage(): Package {
+  return applyConfig({
+    ...newPackage(), kw: 20, panelWatt: 600, panelCount: panelsFor(20, 600),
+    panelMake: PANEL_MAKES[0], inverterMake: INVERTER_MAKES[0], cableMake: CABLE_MAKES[0],
+  })
+}

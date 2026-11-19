@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { allocateNumber, customersRepo, docsRepo, getSettings, newId, productsRepo } from '../lib/storage'
-import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, PANEL_MAKES, PANEL_WATTS, applyConfig, newDoc, newPackage, panelsFor, today } from '../lib/defaults'
+import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, PANEL_MAKES, PANEL_WATTS, applyConfig, defaultPackage, newDoc, newPackage, panelsFor, today } from '../lib/defaults'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
 import { duplicateDoc } from '../lib/duplicate'
 import PaymentsPanel from '../components/PaymentsPanel'
@@ -49,9 +49,9 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
         return
       }
       const d = newDoc(kind, st)
-      const sec = (['panel', 'heater', 'service'] as const).find((x) => x === sp.get('section')) ?? 'panel'
+      const sec = kind === 'quotation' ? 'panel' : (['panel', 'heater', 'service'] as const).find((x) => x === sp.get('section')) ?? 'panel'
       d.section = sec
-      if (kind === 'quotation' && sec === 'panel') d.pkg = newPackage()
+      if (kind === 'quotation') d.pkg = defaultPackage()
       const c = custs.find((x) => x.id === sp.get('customer'))
       if (c) {
         const party = { name: c.name, address: c.address, gstin: c.gstin }
@@ -180,11 +180,11 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
       </PageHeader>
       {!dis && (
         <div className="mb-4 flex flex-wrap items-end gap-3">
-          <Field label="Section" className="w-full sm:w-56">
+          {!isQ && <Field label="Section" className="w-full sm:w-56">
             <select className={inputCls} value={sectionOf(doc)} onChange={(e) => changeSection(e.target.value as Section)}>
               {SECTIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select>
-          </Field>
+          </Field>}
           {!isQ && (
             <Field label="Bill type" className="w-full sm:w-64">
               <select className={inputCls} value={doc.plain ? 'plain' : 'gst'} onChange={(e) => set({ plain: e.target.value === 'plain' })}>
@@ -338,6 +338,15 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
   )
 }
 
+const KW_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100]
+/** Suggested panel count for the chosen kW/watt, plus a few either side. */
+function countOptions(p: NonNullable<Doc['pkg']>): number[] {
+  const base = panelsFor(p.kw, p.panelWatt)
+  const set = new Set<number>(p.panelCount ? [p.panelCount] : [])
+  if (base) for (let n = Math.max(1, base - 3); n <= base + 3; n++) set.add(n)
+  return [...set].sort((x, y) => x - y)
+}
+
 function Pick({ value, options, onChange, dis }: { value: string; options: string[]; onChange: (v: string) => void; dis: boolean }) {
   return (
     <select disabled={dis} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -356,18 +365,14 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
         <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">System configuration</div>
-            {!dis && [3, 5, 10, 20].map((k) => (
-              <button key={k} type="button" className="rounded-full border border-slate-300 bg-white px-3 py-0.5 text-xs font-medium text-slate-700 hover:border-brand-400 hover:text-brand-700"
-                onClick={() => { const w = pkg.panelWatt || 600; cfg({ kw: k, panelWatt: w, panelCount: panelsFor(k, w) }) }}>{k} kW</button>
-            ))}
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Field label="System kW"><NumInput blankZero disabled={dis} value={pkg.kw} onChange={(n) => cfg({ kw: n, panelCount: panelsFor(n, pkg.panelWatt) })} /></Field>
+            <Field label="System kW"><Pick dis={dis} value={pkg.kw ? String(pkg.kw) : ''} options={KW_OPTIONS.map(String)} onChange={(v) => cfg({ kw: Number(v), panelCount: panelsFor(Number(v), pkg.panelWatt) })} /></Field>
             <Field label="Panel make"><Pick dis={dis} value={pkg.panelMake} options={PANEL_MAKES} onChange={(v) => cfg({ panelMake: v })} /></Field>
             <Field label="Panel watt">
               <Pick dis={dis} value={pkg.panelWatt ? String(pkg.panelWatt) : ''} options={PANEL_WATTS.map(String)} onChange={(v) => cfg({ panelWatt: Number(v), panelCount: panelsFor(pkg.kw, Number(v)) })} />
             </Field>
-            <Field label="No. of panels"><NumInput blankZero disabled={dis} value={pkg.panelCount} onChange={(n) => cfg({ panelCount: n })} /></Field>
+            <Field label="No. of panels"><Pick dis={dis} value={pkg.panelCount ? String(pkg.panelCount) : ''} options={countOptions(pkg).map(String)} onChange={(v) => cfg({ panelCount: Number(v) })} /></Field>
             <Field label="Panel type"><Pick dis={dis} value={pkg.dcr ? 'DCR' : 'Non-DCR'} options={['Non-DCR', 'DCR']} onChange={(v) => cfg({ dcr: v === 'DCR' })} /></Field>
             <Field label="Inverter make"><Pick dis={dis} value={pkg.inverterMake} options={INVERTER_MAKES} onChange={(v) => cfg({ inverterMake: v })} /></Field>
             <Field label="Cable / wiring make"><Pick dis={dis} value={pkg.cableMake} options={CABLE_MAKES} onChange={(v) => cfg({ cableMake: v })} /></Field>
@@ -384,7 +389,7 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
         <span className="font-medium">Final total, incl. GST (₹)</span>
         <NumInput blankZero disabled={dis} value={pkg.total} onChange={(n) => setPkg({ total: n })} />
         <span>GST % (used when invoiced)</span>
-        <NumInput disabled={dis} value={pkg.gstRate} onChange={(n) => setPkg({ gstRate: n })} />
+        <Pick dis={dis} value={String(pkg.gstRate)} options={['0', '5', '12', '18']} onChange={(v) => setPkg({ gstRate: Number(v) })} />
         <span className="col-span-2 text-xs text-slate-600">Taxable {fmtPaise(t.groups[0]?.taxable ?? 0)} + GST {fmtPaise(t.groups[0]?.gst ?? 0)} = {t.words}</span>
       </div>
     </div>

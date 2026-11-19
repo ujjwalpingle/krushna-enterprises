@@ -7,8 +7,8 @@
   --color-brand-200: #b9d4b4;
   --color-brand-300: #91b78d;
   --color-brand-400: #689b69;
-  --color-brand-500: #4c8450;
-  --color-brand-600: #3a6f43;
+  --color-brand-500: #66825f;
+  --color-brand-600: #789575;
   --color-brand-700: #2e5836;
   --color-brand-800: #22432a;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -20,7 +20,7 @@
 @layer base {
   html { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11', 'ss01'; }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand-400); outline-offset: 2px; }
-  body { background: #eef2e9; color: #2b3a2f; }
+  body { background: #E5E8CE; color: #2b3a2f; }
 }
 
 /* ---- Dark theme: remaps the colour scales the components already use ---- */
@@ -43,7 +43,7 @@ html.dark {
   --color-brand-300: #44784d;
   --color-brand-400: #5f9b68;
   --color-brand-500: #5a9a62;
-  --color-brand-600: #3f7d49;
+  --color-brand-600: #789575;
   --color-brand-700: #9bd0a0;
   --color-brand-800: #1b3624;
 
