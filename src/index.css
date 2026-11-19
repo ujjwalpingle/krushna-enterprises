@@ -20,7 +20,7 @@
 @layer base {
   html { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11', 'ss01'; }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand-400); outline-offset: 2px; }
-  body { background: #E5E8CE; color: #2b3a2f; }
+  body { background: #789575; color: #1f2d22; }
 }
 
 /* ---- Dark theme: remaps the colour scales the components already use ---- */
