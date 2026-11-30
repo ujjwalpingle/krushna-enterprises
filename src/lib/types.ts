@@ -53,6 +53,11 @@ export type Party = { name: string; address: string; gstin: string }
 export type KitRow = { id: string; item: string; qty: string; panels: string; total: string; make: string }
 export type AccRow = { id: string; item: string; make: string; amount: string }
 
+export type MaintenanceRow = { id: string; item: string; remarks: string }
+export type MaintenanceConfig = { rows: MaintenanceRow[]; signatory: string }
+
+export type HeaterConfig = { lpd: number; type: string; make: string; qty: number }
+
 /** Letter-style "rate quotation": equipment tables and one lump sum inclusive of GST. */
 export type Package = {
   /** System configuration; the tables below are generated from it (see applyConfig) and stay editable. */
@@ -70,6 +75,10 @@ export type Package = {
   capacityNote: string
   accessories: AccRow[]
   paymentTerms: string
+  /** Present only on solar water heater quotations; the solar panel fields above are then unused. */
+  heater?: HeaterConfig
+  /** Present only on maintenance quotations: a particulars/remarks table instead of the equipment tables. */
+  maintenance?: MaintenanceConfig
   /** Lump-sum price inclusive of all GST, in rupees. */
   total: number
   /** GST % used to split the lump sum when it becomes a tax invoice. */

@@ -29,7 +29,7 @@ export default function Documents({ kind }: { kind: DocKind }) {
   const label = kind === 'quotation' ? 'Quotation' : 'Invoice'
   return (
     <div>
-      <PageHeader title={`${label}s`}>{(kind === 'quotation' ? SECTIONS.slice(0, 1) : SECTIONS).map(([k, name]) => <Link key={k} to={`/${kind}s/new?section=${k}`}><Button variant={k === 'panel' ? 'primary' : 'secondary'}>+ {kind === 'quotation' ? 'New quotation' : name}</Button></Link>)}</PageHeader>
+      <PageHeader title={`${label}s`}>{SECTIONS.map(([k, name]) => <Link key={k} to={`/${kind}s/new?section=${k}`}><Button variant={k === 'panel' ? 'primary' : 'secondary'}>+ {name} {label.toLowerCase()}</Button></Link>)}</PageHeader>
       <SearchBar value={q} onChange={setQ} placeholder="Search number, customer, date…">
         <select className={`${inputCls} !w-auto`} value={section} onChange={(e) => setSection(e.target.value)}>
           <option value="">All sections</option>{SECTIONS.map(([k, name]) => <option key={k} value={k}>{name}</option>)}

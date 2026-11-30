@@ -1,22 +1,23 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { allocateNumber, customersRepo, docsRepo, getSettings, newId, productsRepo } from '../lib/storage'
-import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, PANEL_MAKES, PANEL_WATTS, applyConfig, defaultPackage, newDoc, newPackage, panelsFor, today } from '../lib/defaults'
+import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, HEATER_LPD, HEATER_TYPES, PANEL_MAKES, PANEL_WATTS, applyConfig, applyHeaterConfig, defaultPackage, heaterPackage, maintenancePackage, newDoc, newPackage, panelsFor, today } from '../lib/defaults'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
 import { duplicateDoc } from '../lib/duplicate'
 import PaymentsPanel from '../components/PaymentsPanel'
 import { Button, Field, Modal, NumInput, PageHeader, SectionTitle, StatusBadge, inputCls } from '../components/ui'
-import { SECTIONS, sectionOf, withPlain } from '../lib/sections'
+import { SECTIONS, SECTION_STARTERS, sectionOf, withPlain } from '../lib/sections'
 import type { Customer, Doc, DocKind, Line, Payment, Product, Section, Settings } from '../lib/types'
 
 /** A rate quotation keeps one priced line (lump sum split into taxable + GST) so totals and invoicing work as usual. */
 function withPkgLines(d: Doc): Doc {
   if (!d.pkg) return d
   const g = d.pkg.gstRate
+  const { description, hsn, unit } = SECTION_STARTERS[d.pkg.maintenance ? 'service' : d.pkg.heater ? 'heater' : 'panel']
   const rate = Number((d.pkg.total / (1 + g / 100)).toFixed(6))
   return {
     ...d, finalAmount: d.pkg.total,
-    lines: [{ id: d.lines[0]?.id ?? newId(), description: 'Solar power system – supply, installation & commissioning', hsn: '8541', unit: 'Nos', qty: 1, rate, gstRate: g }],
+    lines: [{ id: d.lines[0]?.id ?? newId(), description, hsn, unit, qty: 1, rate, gstRate: g }],
   }
 }
 
@@ -49,9 +50,14 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
         return
       }
       const d = newDoc(kind, st)
-      const sec = kind === 'quotation' ? 'panel' : (['panel', 'heater', 'service'] as const).find((x) => x === sp.get('section')) ?? 'panel'
+      const sec = SECTIONS.find(([k]) => k === sp.get('section'))?.[0] ?? 'panel'
       d.section = sec
-      if (kind === 'quotation') d.pkg = defaultPackage()
+      if (kind === 'quotation') d.pkg = { panel: defaultPackage, heater: heaterPackage, service: maintenancePackage }[sec]()
+      else {
+        const { subject, ...line } = SECTION_STARTERS[sec]
+        d.subject = subject
+        d.lines = [{ id: newId(), ...line, qty: 1, rate: 0 }]
+      }
       const c = custs.find((x) => x.id === sp.get('customer'))
       if (c) {
         const party = { name: c.name, address: c.address, gstin: c.gstin }
@@ -96,7 +102,11 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
   function valid(): boolean {
     if (!doc!.billTo.name.trim()) { setMsg('Select or enter a customer (Bill To name).'); return false }
     const k = doc!.pkg
-    if (k && !(k.kw > 0 && k.panelWatt > 0 && k.panelCount > 0 && k.panelMake && k.inverterMake && k.cableMake)) { setMsg('Fill the system configuration: kW, panel make, watt, panels, inverter and cable make.'); return false }
+    const h = k?.heater
+    if (h && !(h.lpd > 0 && h.qty > 0 && h.type && h.make.trim())) { setMsg('Fill the water heater details: capacity, type, make and quantity.'); return false }
+    const m = k?.maintenance
+    if (m && !(k!.subject.trim() && k!.intro.trim() && m.rows.length > 0 && m.rows.every((r) => r.item.trim()))) { setMsg('Fill the subject, introduction and every particular (remove empty rows).'); return false }
+    if (k && !h && !m && !(k.kw > 0 && k.panelWatt > 0 && k.panelCount > 0 && k.panelMake && k.inverterMake && k.cableMake)) { setMsg('Fill the system configuration: kW, panel make, watt, panels, inverter and cable make.'); return false }
     if (k && !(k.total > 0)) { setMsg('Enter the total price (inclusive of GST).'); return false }
     if (!doc!.pkg && doc!.lines.length === 0) { setMsg('Add at least one line item.'); return false }
     return true
@@ -151,14 +161,6 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
     setMsg('Payment saved.')
   }
 
-  function changeSection(sec: Section) {
-    if (sec !== 'panel' && doc!.pkg) {
-      if (!confirm('Water heater and servicing quotations use the itemized layout. Remove the 20 kW rate-quotation content from this one?')) return
-      return set({ section: sec, pkg: undefined })
-    }
-    set({ section: sec })
-  }
-
   const statuses = ['draft', 'sent', 'accepted', 'rejected']
   const dis = locked
   const pkg = doc.pkg
@@ -175,13 +177,13 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
 
   return (
     <div>
-      <PageHeader title={`${isQ ? 'Quotation' : 'Invoice'} ${doc.number ?? '(new)'}`}>
+      <PageHeader title={`${isQ ? `${SECTIONS.find(([k]) => k === sectionOf(doc))![1]} quotation` : 'Invoice'} ${doc.number ?? '(new)'}`}>
         <StatusBadge status={doc.status} />
       </PageHeader>
       {!dis && (
         <div className="mb-4 flex flex-wrap items-end gap-3">
           {!isQ && <Field label="Section" className="w-full sm:w-56">
-            <select className={inputCls} value={sectionOf(doc)} onChange={(e) => changeSection(e.target.value as Section)}>
+            <select className={inputCls} value={sectionOf(doc)} onChange={(e) => set({ section: e.target.value as Section })}>
               {SECTIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select>
           </Field>}
@@ -357,11 +359,50 @@ function Pick({ value, options, onChange, dis }: { value: string; options: strin
   )
 }
 
+function HeaterFields({ pkg, heater, setPkg, dis }: { pkg: NonNullable<Doc['pkg']>; heater: NonNullable<NonNullable<Doc['pkg']>['heater']>; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean }) {
+  const cfg = (p: Partial<typeof heater>) => setPkg(applyHeaterConfig(pkg, { ...heater, ...p }))
+  return (
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Water heater details</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Field label="Capacity (litres per day)"><Pick dis={dis} value={heater.lpd ? String(heater.lpd) : ''} options={HEATER_LPD.map(String)} onChange={(v) => cfg({ lpd: Number(v) })} /></Field>
+        <Field label="Heater type"><Pick dis={dis} value={heater.type} options={HEATER_TYPES} onChange={(v) => cfg({ type: v })} /></Field>
+        <Field label="Make"><input disabled={dis} className={inputCls} placeholder="Brand name" value={heater.make} onChange={(e) => cfg({ make: e.target.value })} /></Field>
+        <Field label="Quantity"><NumInput blankZero disabled={dis} value={heater.qty} onChange={(n) => cfg({ qty: n })} /></Field>
+      </div>
+    </div>
+  )
+}
+
+function MaintenanceFields({ pkg, maintenance, setPkg, dis }: { pkg: NonNullable<Doc['pkg']>; maintenance: NonNullable<NonNullable<Doc['pkg']>['maintenance']>; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean }) {
+  const set = (p: Partial<typeof maintenance>) => setPkg({ maintenance: { ...maintenance, ...p } })
+  const setRow = (i: number, p: Partial<(typeof maintenance.rows)[number]>) => set({ rows: maintenance.rows.map((r, j) => (j === i ? { ...r, ...p } : r)) })
+  return (
+    <div className="space-y-3">
+      <Field label="Subject (printed as SUB:-)"><input disabled={dis} className={inputCls} value={pkg.subject} onChange={(e) => setPkg({ subject: e.target.value })} /></Field>
+      <Field label="Introduction (add the site or office name)"><textarea disabled={dis} rows={3} className={inputCls} value={pkg.intro} onChange={(e) => setPkg({ intro: e.target.value })} /></Field>
+      <div className="space-y-2">
+        <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Particulars &amp; remarks</div>
+        {maintenance.rows.map((r, i) => (
+          <div key={r.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+            <span className="w-5 text-sm text-slate-600">{i + 1}</span>
+            <input disabled={dis} aria-label={`Particular ${i + 1}`} placeholder="Particular" className={`${inputCls} sm:flex-[2]`} value={r.item} onChange={(e) => setRow(i, { item: e.target.value })} />
+            <input disabled={dis} aria-label={`Remarks ${i + 1}`} placeholder="Remarks" className={`${inputCls} sm:flex-1`} value={r.remarks} onChange={(e) => setRow(i, { remarks: e.target.value })} />
+            {!dis && <button type="button" className="text-red-600" onClick={() => set({ rows: maintenance.rows.filter((_, j) => j !== i) })} aria-label="Remove row">✕</button>}
+          </div>
+        ))}
+        {!dis && <Button variant="secondary" onClick={() => set({ rows: [...maintenance.rows, { id: newId(), item: '', remarks: 'Included' }] })}>+ Add row</Button>}
+      </div>
+      <Field label="Signatory name"><input disabled={dis} className={inputCls} value={maintenance.signatory} onChange={(e) => set({ signatory: e.target.value })} /></Field>
+    </div>
+  )
+}
+
 function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean; t: ReturnType<typeof computeTotals> }) {
   const cfg = (p: Partial<NonNullable<Doc['pkg']>>) => setPkg(applyConfig({ ...pkg, ...p }))
   return (
     <div className="space-y-3">
-      {pkg.kw !== undefined && (
+      {pkg.maintenance ? <MaintenanceFields pkg={pkg} maintenance={pkg.maintenance} setPkg={setPkg} dis={dis} /> : pkg.heater ? <HeaterFields pkg={pkg} heater={pkg.heater} setPkg={setPkg} dis={dis} /> : pkg.kw !== undefined && (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">System configuration</div>
@@ -381,11 +422,13 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
         </div>
       )}
       <Field label="Reference (their letter no. and date)"><input disabled={dis} placeholder="Your Letter No. ... (Dated: ...)" className={inputCls} value={pkg.reference} onChange={(e) => setPkg({ reference: e.target.value })} /></Field>
-      <p className="text-xs text-slate-600">Subject, introduction, equipment tables, accessories and payment terms are fixed in the template and fill in from the configuration above.</p>
+      {!pkg.maintenance && <p className="text-xs text-slate-600">Subject, introduction, equipment tables, accessories and payment terms are fixed in the template and fill in from the configuration above.</p>}
 
       <div className="ml-auto grid w-full grid-cols-2 sm:w-96 items-center gap-2 text-sm">
-        <span>Price per kW, incl. GST (₹)</span>
-        <NumInput blankZero disabled={dis} value={pkg.kw > 0 && pkg.total > 0 ? Math.round(pkg.total / pkg.kw) : 0} onChange={(n) => setPkg({ total: Math.round(n * pkg.kw) })} />
+        {!pkg.heater && !pkg.maintenance && <>
+          <span>Price per kW, incl. GST (₹)</span>
+          <NumInput blankZero disabled={dis} value={pkg.kw > 0 && pkg.total > 0 ? Math.round(pkg.total / pkg.kw) : 0} onChange={(n) => setPkg({ total: Math.round(n * pkg.kw) })} />
+        </>}
         <span className="font-medium">Final total, incl. GST (₹)</span>
         <NumInput blankZero disabled={dis} value={pkg.total} onChange={(n) => setPkg({ total: n })} />
         <span>GST % (used when invoiced)</span>

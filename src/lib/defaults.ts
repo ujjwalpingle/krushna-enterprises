@@ -1,4 +1,4 @@
-import type { Doc, DocKind, Package, Settings } from './types'
+import type { Doc, DocKind, HeaterConfig, Package, Settings } from './types'
 
 export const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat',
@@ -121,4 +121,61 @@ export function defaultPackage(): Package {
     ...newPackage(), kw: 20, panelWatt: 600, panelCount: panelsFor(20, 600),
     panelMake: PANEL_MAKES[0], inverterMake: INVERTER_MAKES[0], cableMake: CABLE_MAKES[0],
   })
+}
+
+export const HEATER_LPD = [100, 150, 200, 250, 300, 500]
+export const HEATER_TYPES = ['ETC (evacuated tube)', 'FPC (flat plate)']
+
+export const HEATER_INTRO = DEFAULT_INTRO
+  .replace('proposed solar project', 'proposed solar water heater')
+  .replace('experience in solar projects', 'experience in solar systems')
+
+/** Water heater counterpart of applyConfig: regenerates the tables, capacity line and subject. */
+export function applyHeaterConfig(p: Package, heater: HeaterConfig): Package {
+  const { lpd, type, make, qty } = heater
+  const each = lpd > 0 ? `${lpd} LPD` : '–'
+  const total = lpd > 0 && qty > 0 ? `${lpd * qty} LPD` : '–'
+  return {
+    ...p,
+    heater,
+    subject: `Submission of rate quotation for ${each} solar water heater`,
+    kit: [{ id: 'kit-heater', item: `${each} Solar Water Heater`, qty: dash(qty), panels: dash(type), total, make: dash(make) }],
+    capacityNote: `Total solar water heater capacity: ${total}`,
+    accessories: p.accessories.map((r) =>
+      r.id === 'acc-heater' ? { ...r, item: `${dash(qty)} No. ${each} solar water heater`, make: dash(make) } : r),
+  }
+}
+
+export function heaterPackage(): Package {
+  const id = () => crypto.randomUUID()
+  return applyHeaterConfig({
+    ...newPackage(),
+    intro: HEATER_INTRO,
+    accessories: [
+      { id: 'acc-heater', item: '', make: '', amount: 'Included' },
+      { id: id(), item: 'Mounting stand', make: '–', amount: 'Included' },
+      { id: id(), item: 'Pipes and fittings', make: '–', amount: 'As required' },
+      { id: id(), item: 'Installation and labor charges', make: '–', amount: 'As per standards' },
+    ],
+    gstRate: 5,
+  }, { lpd: 0, type: HEATER_TYPES[0], make: '', qty: 1 })
+}
+
+/** Repair and maintenance quotation. Subject, introduction and table rows are edited per job. */
+export function maintenancePackage(): Package {
+  const row = (item: string, remarks = 'Included') => ({ id: crypto.randomUUID(), item, remarks })
+  return {
+    ...newPackage(),
+    subject: 'Submission of rate quotation for repair and maintenance of existing solar system',
+    intro: 'I am submitting herewith a rate quotation for repairing of solar system at your premises, for your kind information and sanction.',
+    kit: [], capacityNote: '', accessories: [], paymentTerms: '',
+    maintenance: {
+      rows: [
+        row('Panel Shifting'), row('New Fabrication'), row('New Wiring'), row('Maintenance'),
+        row('Labor Charges for Panel Shifting, Fabrication, Wiring and Installation', 'As Per Standards'),
+      ],
+      signatory: 'Vanita Pingle',
+    },
+    gstRate: 18,
+  }
 }

@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { renderToBuffer } from '@react-pdf/renderer'
 import { expect, it } from 'vitest'
 import DocumentPdf from './DocumentPdf'
-import { DEFAULT_SETTINGS, applyConfig, newPackage, panelsFor } from '../lib/defaults'
+import { DEFAULT_SETTINGS, applyConfig, applyHeaterConfig, heaterPackage, maintenancePackage, newPackage, panelsFor } from '../lib/defaults'
 import { computeTotals } from '../lib/totals'
 import type { Doc, Line } from '../lib/types'
 
@@ -53,4 +53,21 @@ it('renders the INV-2026-005 plain bill (solar water heater, Rs 11,200)', async 
   const buf = await renderToBuffer(<DocumentPdf doc={doc} company={DEFAULT_SETTINGS} totals={t} />)
   expect(buf.subarray(0, 4).toString()).toBe('%PDF')
   if (process.env.PDF_OUT3) writeFileSync(process.env.PDF_OUT3, buf)
+})
+
+it('renders the maintenance and water heater quotations', async () => {
+  const heater = heaterPackage()
+  const cases = [
+    { pkg: { ...maintenancePackage(), total: 150000 }, name: 'maintenance' },
+    { pkg: { ...applyHeaterConfig(heater, { ...heater.heater!, lpd: 200, make: 'Test Make' }), total: 150000 }, name: 'heater' },
+  ]
+  const t = computeTotals([L('Work', '', 1, 150000, 0)], 'intra', 150000)
+  for (const { pkg, name } of cases) {
+    const doc: Doc = { id: name, kind: 'quotation', number: 'QT-2026-27-002', date: '2026-09-30', validUntil: '', status: 'draft', customerId: null,
+      billTo: { name: 'Range Forest Officer', address: 'Untwadi, Van Visram Gruha, Samaji Chowk, Nashik - 422002', gstin: '' }, shipTo: { name: '', address: '', gstin: '' },
+      placeOfSupply: 'Maharashtra', lines: [], finalAmount: 150000, notes: '', pkg, createdAt: '', updatedAt: '' }
+    const buf = await renderToBuffer(<DocumentPdf doc={doc} company={DEFAULT_SETTINGS} totals={t} />)
+    expect(buf.subarray(0, 4).toString()).toBe('%PDF')
+    if (process.env.PDF_DIR) writeFileSync(`${process.env.PDF_DIR}/${name}.pdf`, buf)
+  }
 })

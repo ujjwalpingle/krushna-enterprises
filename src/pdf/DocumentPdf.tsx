@@ -75,11 +75,11 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
         <Text style={{ marginTop: 12 }}>Sir,</Text>
         <Text style={{ marginTop: 5, lineHeight: 1.1, textAlign: 'justify' }}>{p.intro}</Text>
 
-        <Grid widths={['11%', '30%', '11%', '14%', '14%', '20%']} head={['Sr. No.', 'Solar kit / equipment', 'Qty', 'Panels', 'Total', 'Make']}
+        <Grid widths={['11%', '30%', '11%', '14%', '14%', '20%']} head={p.heater ? ['Sr. No.', 'Solar water heater', 'Qty', 'Type', 'Capacity', 'Make'] : ['Sr. No.', 'Solar kit / equipment', 'Qty', 'Panels', 'Total', 'Make']}
           rows={p.kit.map((r, i) => [String(i + 1), r.item, r.qty, r.panels, r.total, r.make])} />
         {p.capacityNote ? <Text style={[S.b, { marginTop: 12 }]}>{up(p.capacityNote)}</Text> : null}
 
-        <Grid widths={['11%', '39%', '25%', '25%']} head={['Sr. No.', 'Accessories, cables & wiring', 'Make', 'Amount']}
+        <Grid widths={['11%', '39%', '25%', '25%']} head={['Sr. No.', p.heater ? 'Accessories & installation' : 'Accessories, cables & wiring', 'Make', 'Amount']}
           rows={[...p.accessories.map((r, i) => [String(i + 1), r.item, r.make, r.amount]), ['', 'FINAL TOTAL – Inclusive of all applicable GST', '', `${total}/-`]]} boldLast />
         <Text style={{ marginTop: 8 }}><Text style={S.b}>Amount in words: </Text>{t.words}.</Text>
 
@@ -108,6 +108,68 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
           <Text style={S.b}>FOR {up(c.businessName)}</Text>
           <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
           <Text style={S.b}>AUTHORISED SIGNATORY</Text>
+        </View>
+
+        <Text fixed style={{ position: 'absolute', bottom: 24, right: 42, fontSize: 9 }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+      </Page>
+    </Document>
+  )
+}
+
+/** Repair and maintenance quotation: particulars and remarks with one lump sum. */
+function MaintenancePdf({ doc, company: c, totals: t }: { doc: Doc; company: Settings; totals: Totals }) {
+  const p = doc.pkg!
+  const m = p.maintenance!
+  const total = new Intl.NumberFormat('en-IN').format(Math.round(t.grandTotal / 100))
+  return (
+    <Document title={`Quotation ${doc.number ?? ''}`}>
+      <Page size="A4" style={[S.page, { fontSize: 10, paddingTop: 28, paddingBottom: 44 }]}>
+        <View style={{ alignItems: 'center', marginBottom: 4 }}><LogoPdf size={56} /></View>
+        <Text style={[S.c, S.b, { fontSize: 17 }]}>{up(c.businessName)}</Text>
+        <Text style={[S.c, { marginTop: 3 }]}>{up(c.address)}</Text>
+        <Text style={S.c}>PHONE: {c.phone}    EMAIL: {c.email}</Text>
+        <Text style={[S.c, S.b]}>GSTIN: {c.gstin}</Text>
+        <Text style={[S.c, S.b, { marginTop: 6 }]}>{up(c.tagline)}</Text>
+        <View style={{ borderBottomWidth: 0.7, marginTop: 8, marginBottom: 12 }} />
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={S.b}>TO,</Text>
+          <Text style={S.b}>DATE: {dmy(doc.date)}</Text>
+        </View>
+        <Text style={S.b}>{doc.billTo.name}</Text>
+        {doc.billTo.address ? <Text style={S.b}>{doc.billTo.address}</Text> : null}
+        {doc.billTo.gstin ? <Text style={S.b}>GSTIN: {doc.billTo.gstin}</Text> : null}
+
+        <Text style={[S.b, { marginTop: 14 }]}>SUB:- {up(p.subject)}</Text>
+        {p.reference ? <Text style={[S.b, { marginTop: 4 }]}>Ref: {p.reference}</Text> : null}
+        <Text style={[S.b, { marginTop: 18 }]}>SIR,</Text>
+        <Text style={{ marginTop: 6, lineHeight: 1.1 }}>{up(p.intro)}</Text>
+
+        <View style={{ marginTop: 18 }}>
+          <Grid widths={['11%', '45%', '44%']} head={['Sr. No.', 'Particulars', 'Remarks']}
+            rows={m.rows.map((r, i) => [String(i + 1), r.item, r.remarks])} />
+          <View style={{ ...B, borderTopWidth: 0, flexDirection: 'row', backgroundColor: '#ececec' }} wrap={false}>
+            <Text style={[S.b, { width: '56%', paddingVertical: 3, textAlign: 'center' }]}>FINAL TOTAL – Inclusive of All Applicable GST</Text>
+            <Text style={[S.b, { width: '44%', paddingVertical: 3, paddingHorizontal: 6, borderLeftWidth: 0.7 }]}>{total}/-</Text>
+          </View>
+        </View>
+        {doc.validUntil ? <Text style={{ marginTop: 8 }}>This quotation is valid until {dmy(doc.validUntil)}.</Text> : null}
+        {doc.notes ? <Text style={{ marginTop: 8 }}>{doc.notes}</Text> : null}
+
+        <View wrap={false} style={{ marginTop: 36, width: '75%', alignSelf: 'center' }}>
+          <View style={B}>
+            <Text style={[S.b, { textAlign: 'center', padding: 4, borderBottomWidth: 0.7 }]}>BANK DETAILS</Text>
+            {([['Bank Name', c.bankName], ['A/C', c.bankAccount], ['IFSC', c.ifsc], ...(c.bankBranch ? [['Branch', c.bankBranch]] : [])] as string[][]).map(([k, v], i, a) => (
+              <View key={k} style={{ flexDirection: 'row', borderBottomWidth: i === a.length - 1 ? 0 : 0.7 }}>
+                <Text style={[S.b, { width: '20%', padding: 4 }]}>{k}</Text><Text style={{ padding: 4, borderLeftWidth: 0.7 }}>{v}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View wrap={false} style={{ marginTop: 40 }}>
+          <Text style={S.b}>For {up(c.businessName)}</Text>
+          {m.signatory ? <Text style={[S.b, { marginTop: 18 }]}>{up(m.signatory)}</Text> : null}
         </View>
 
         <Text fixed style={{ position: 'absolute', bottom: 24, right: 42, fontSize: 9 }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
@@ -172,6 +234,7 @@ function PlainBillPdf({ doc, company: c, totals: t }: { doc: Doc; company: Setti
 }
 
 export default function DocumentPdf({ doc, company: c, totals: t }: { doc: Doc; company: Settings; totals: Totals }) {
+  if (doc.pkg?.maintenance) return <MaintenancePdf doc={doc} company={c} totals={t} />
   if (doc.pkg) return <PackagePdf doc={doc} company={c} totals={t} />
   if (doc.plain && doc.kind === 'invoice') return <PlainBillPdf doc={doc} company={c} totals={t} />
   const inv = doc.kind === 'invoice'
