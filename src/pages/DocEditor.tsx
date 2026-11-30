@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { allocateNumber, customersRepo, docsRepo, getSettings, newId, productsRepo } from '../lib/storage'
 import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, HEATER_LPD, PANEL_MAKES, PANEL_WATTS, applyConfig, applyHeaterConfig, defaultPackage, heaterPackage, maintenancePackage, newDoc, newPackage, panelsFor } from '../lib/defaults'
-import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
+import { computeTotals, fmtPaise, isIntraState, issueBlocker } from '../lib/totals'
 import { duplicateDoc } from '../lib/duplicate'
 import { convertToInvoice } from '../lib/convert'
 import PaymentsPanel from '../components/PaymentsPanel'
@@ -124,7 +124,10 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
   }
 
   async function issue() {
-    if (!valid() || !confirm('Issue this invoice? It will get a number and can no longer be edited.')) return
+    if (!valid()) return
+    const blocker = issueBlocker(eff.lines, t.grandTotal)
+    if (blocker) { setMsg(blocker); return }
+    if (!confirm('Issue this invoice? It will get a number and can no longer be edited.')) return
     const number = await allocateNumber(s!.invoicePrefix, doc!.date)
     await save({ number, status: 'issued', totals: t, company: s! })
   }

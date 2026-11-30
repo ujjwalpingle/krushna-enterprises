@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { getSettings, importLocalToCloud, saveSettings } from '../lib/storage'
+import { exportBackup, getSettings, importLocalToCloud, saveSettings } from '../lib/storage'
 import { isCloud } from '../lib/supabase'
 import { loadSampleData } from '../lib/sample'
+import { today } from '../lib/defaults'
 import { Button, Field, PageHeader, inputCls } from '../components/ui'
 import type { Settings } from '../lib/types'
 
@@ -13,9 +14,19 @@ const FIELDS: [keyof Settings, string, boolean?][] = [
   ['declaration', 'Invoice declaration', true], ['quotationTerms', 'Quotation terms (optional)', true],
 ]
 
+async function downloadBackup() {
+  const url = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `Krushna Enterprises backup ${today()}.json`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 export default function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null)
   const [msg, setMsg] = useState('')
+  const [backupMsg, setBackupMsg] = useState('')
   useEffect(() => { getSettings().then(setS) }, [])
   if (!s) return null
   return (
@@ -38,6 +49,15 @@ export default function SettingsPage() {
           }}>Import this browser's data</Button>}
           <span className="text-sm text-green-700">{msg}</span>
         </div>
+      </div>
+      <div className="mt-4 space-y-2 rounded-lg border border-slate-200 bg-white p-4">
+        <div className="text-sm font-medium text-slate-700">Backup</div>
+        <p className="text-sm text-slate-600">Downloads one file with customers, products, quotations, invoices, payments, service visits and settings. It contains customer and bank details, so keep it somewhere private.</p>
+        <Button variant="secondary" onClick={async () => {
+          setBackupMsg('Preparing backup…')
+          try { await downloadBackup(); setBackupMsg('Backup downloaded.') } catch (e) { setBackupMsg(`Backup failed: ${(e as Error).message}`) }
+        }}>Download full backup</Button>
+        <span className="ml-3 text-sm text-slate-600">{backupMsg}</span>
       </div>
     </div>
   )

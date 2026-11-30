@@ -99,3 +99,10 @@ export function isIntraState(placeOfSupply: string, companyState: string): boole
   const a = placeOfSupply.trim().toLowerCase()
   return a === '' || a === companyState.trim().toLowerCase()
 }
+
+/** Why an invoice cannot be issued yet, or '' if its amounts are complete. An issued invoice cannot be edited. */
+export function issueBlocker(lines: { qty: number; rate: number }[], grandTotalPaise: number): string {
+  const i = lines.findIndex((l) => !(l.qty > 0 && l.rate > 0))
+  if (i >= 0) return `Line ${i + 1} has no quantity or price. Fill it in or remove it before issuing.`
+  return grandTotalPaise > 0 ? '' : 'The invoice total must be more than ₹0.'
+}

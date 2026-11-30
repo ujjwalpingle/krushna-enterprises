@@ -37,9 +37,14 @@ function createCloudRepo<T extends { id: string }>(table: string): Repo<T> {
   const fail = (e: { message: string } | null) => { if (e) throw new Error(e.message) }
   return {
     async list() {
-      const { data, error } = await db().from(table).select('data').order('created_at')
-      fail(error)
-      return (data ?? []).map((r) => r.data as T)
+      // The database returns a limited number of rows per request, so read in pages until one comes back empty.
+      const out: T[] = []
+      for (;;) {
+        const { data, error } = await db().from(table).select('data').order('created_at').order('id').range(out.length, out.length + 999)
+        fail(error)
+        if (!data?.length) return out
+        out.push(...data.map((r) => r.data as T))
+      }
     },
     async get(id) {
       const { data, error } = await db().from(table).select('data').eq('id', id).maybeSingle()
@@ -122,10 +127,20 @@ export async function allocateNumber(prefix: string, dateISO: string): Promise<s
   return formatNumber(prefix, dateISO, seq)
 }
 
-export function exportBackup(): string {
-  const out: Record<string, unknown> = { app: 'krushna-enterprises', version: 1 }
-  for (const k of DATA_KEYS) out[k] = load(k, null)
-  return JSON.stringify(out, null, 2)
+/** Everything in the store in use (cloud database or this browser), in the format importBackup reads. Throws rather than return a partial backup. */
+export async function exportBackup(): Promise<string> {
+  const [customers, products, docs, services] = await Promise.all([customersRepo.list(), productsRepo.list(), docsRepo.list(), servicesRepo.list()])
+  let settings: unknown = load('settings', null)
+  let counters: unknown = load('counters', {})
+  if (isCloud) {
+    const st = await supabase!.from('settings').select('data').eq('id', 1).maybeSingle()
+    const ct = await supabase!.from('counters').select('key, value')
+    const error = st.error ?? ct.error
+    if (error) throw new Error(error.message)
+    settings = st.data?.data ?? null
+    counters = Object.fromEntries((ct.data ?? []).map((r) => [r.key, r.value]))
+  }
+  return JSON.stringify({ app: 'krushna-enterprises', version: 1, exportedAt: new Date().toISOString(), customers, products, docs, services, settings, counters }, null, 2)
 }
 
 export function importBackup(json: string): void {
