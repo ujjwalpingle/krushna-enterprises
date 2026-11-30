@@ -56,7 +56,7 @@ export type AccRow = { id: string; item: string; make: string; amount: string }
 export type MaintenanceRow = { id: string; item: string; remarks: string }
 export type MaintenanceConfig = { rows: MaintenanceRow[]; signatory: string }
 
-export type HeaterConfig = { lpd: number; type: string; make: string; qty: number }
+export type HeaterConfig = { lpd: number; make: string; qty: number }
 
 /** Letter-style "rate quotation": equipment tables and one lump sum inclusive of GST. */
 export type Package = {

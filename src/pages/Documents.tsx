@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { docsRepo } from '../lib/storage'
 import { duplicateDoc } from '../lib/duplicate'
+import { convertToInvoice, removeDraft } from '../lib/convert'
 import { Button, PageHeader, SearchBar, StatusBadge, inputCls, useList } from '../components/ui'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
 import { payState } from '../lib/payments'
@@ -59,8 +60,13 @@ export default function Documents({ kind }: { kind: DocKind }) {
                   {kind === 'invoice' && <td className="px-4 py-2.5 text-xs">{d.status === 'issued' ? { paid: 'Paid', partial: 'Partly paid', due: 'Unpaid' }[payState(d, t.grandTotal)] : '–'}</td>}
                   <td className="px-4 py-2.5 text-right">{fmtPaise(t.grandTotal)}</td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                    {kind === 'quotation' && d.status !== 'converted' && d.status !== 'rejected' && <><Button onClick={async () => {
+                      if (!confirm(`Create an invoice from quotation ${d.number ?? ''} for ${d.billTo.name}? The quotation will be locked.`)) return
+                      const inv = await convertToInvoice(d); nav(`/invoices/${inv.id}`)
+                    }}>Convert to invoice</Button>{' '}</>}
+                    {kind === 'quotation' && d.invoiceId && <><Button variant="secondary" onClick={() => nav(`/invoices/${d.invoiceId}`)}>Open invoice</Button>{' '}</>}
                     <Button variant="secondary" onClick={async () => { const c = await duplicateDoc(d); nav(`/${kind}s/${c.id}`) }}>Duplicate</Button>{' '}
-                    {d.status === 'draft' && <Button variant="danger" onClick={async () => { if (confirm('Delete this draft?')) { await docsRepo.remove(d.id); reload() } }}>Delete</Button>}
+                    {d.status === 'draft' && <Button variant="danger" onClick={async () => { if (confirm('Delete this draft?')) { await removeDraft(d); reload() } }}>Delete</Button>}
                   </td>
                 </tr>
               )

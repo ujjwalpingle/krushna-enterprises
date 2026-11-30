@@ -57,8 +57,10 @@ it('renders the INV-2026-005 plain bill (solar water heater, Rs 11,200)', async 
 
 it('renders the maintenance and water heater quotations', async () => {
   const heater = heaterPackage()
+  // A blank line in the middle of the table, followed by a filled one.
+  const withBlank = (p: ReturnType<typeof maintenancePackage>) => ({ ...p, maintenance: { ...p.maintenance!, rows: [...p.maintenance!.rows, { id: 'blank', item: '', remarks: '' }, { id: 'last', item: 'Row after the blank line', remarks: 'Included' }] } })
   const cases = [
-    { pkg: { ...maintenancePackage(), total: 150000 }, name: 'maintenance' },
+    { pkg: withBlank({ ...maintenancePackage(), total: 150000 }), name: 'maintenance' },
     { pkg: { ...applyHeaterConfig(heater, { ...heater.heater!, lpd: 200, make: 'Test Make' }), total: 150000 }, name: 'heater' },
   ]
   const t = computeTotals([L('Work', '', 1, 150000, 0)], 'intra', 150000)

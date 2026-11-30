@@ -26,6 +26,12 @@ const up = (x: string) => x.toUpperCase()
 const dmy = (d: string) => d.split('-').reverse().join('-')
 const B = { borderWidth: 0.7, borderColor: '#000' }
 
+/** Table rows with a serial number first. Fully blank rows stay unnumbered, and every empty cell keeps its height. */
+function numbered(rows: string[][]): string[][] {
+  let n = 0
+  return rows.map((r) => [r.some((c) => c.trim()) ? String(++n) : '', ...r].map((c) => c || ' '))
+}
+
 function Grid({ widths, head, rows, boldLast, aligns }: { widths: string[]; head: string[]; rows: string[][]; boldLast?: boolean; aligns?: ('center' | 'left' | 'right')[] }) {
   const cell = (w: string, i: number, bold?: boolean) => ({
     width: w, paddingVertical: 3, paddingHorizontal: 6, textAlign: aligns?.[i] ?? (i === 0 ? 'center' : 'left'),
@@ -75,12 +81,15 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
         <Text style={{ marginTop: 12 }}>Sir,</Text>
         <Text style={{ marginTop: 5, lineHeight: 1.1, textAlign: 'justify' }}>{p.intro}</Text>
 
-        <Grid widths={['11%', '30%', '11%', '14%', '14%', '20%']} head={p.heater ? ['Sr. No.', 'Solar water heater', 'Qty', 'Type', 'Capacity', 'Make'] : ['Sr. No.', 'Solar kit / equipment', 'Qty', 'Panels', 'Total', 'Make']}
-          rows={p.kit.map((r, i) => [String(i + 1), r.item, r.qty, r.panels, r.total, r.make])} />
+        {p.heater
+          ? <Grid widths={['11%', '41%', '11%', '17%', '20%']} head={['Sr. No.', 'Solar water heater', 'Qty', 'Capacity', 'Make']}
+              rows={p.kit.map((r, i) => [String(i + 1), r.item, r.qty, r.total, r.make])} />
+          : <Grid widths={['11%', '30%', '11%', '14%', '14%', '20%']} head={['Sr. No.', 'Solar kit / equipment', 'Qty', 'Panels', 'Total', 'Make']}
+              rows={p.kit.map((r, i) => [String(i + 1), r.item, r.qty, r.panels, r.total, r.make])} />}
         {p.capacityNote ? <Text style={[S.b, { marginTop: 12 }]}>{up(p.capacityNote)}</Text> : null}
 
         <Grid widths={['11%', '39%', '25%', '25%']} head={['Sr. No.', p.heater ? 'Accessories & installation' : 'Accessories, cables & wiring', 'Make', 'Amount']}
-          rows={[...p.accessories.map((r, i) => [String(i + 1), r.item, r.make, r.amount]), ['', 'FINAL TOTAL – Inclusive of all applicable GST', '', `${total}/-`]]} boldLast />
+          rows={[...numbered(p.accessories.map((r) => [r.item, r.make, r.amount])), ['', 'FINAL TOTAL – Inclusive of all applicable GST', '', `${total}/-`]]} boldLast />
         <Text style={{ marginTop: 8 }}><Text style={S.b}>Amount in words: </Text>{t.words}.</Text>
 
         <View wrap={false} style={{ marginTop: 12 }}>
@@ -147,7 +156,7 @@ function MaintenancePdf({ doc, company: c, totals: t }: { doc: Doc; company: Set
 
         <View style={{ marginTop: 18 }}>
           <Grid widths={['11%', '45%', '44%']} head={['Sr. No.', 'Particulars', 'Remarks']}
-            rows={m.rows.map((r, i) => [String(i + 1), r.item, r.remarks])} />
+            rows={numbered(m.rows.map((r) => [r.item, r.remarks]))} />
           <View style={{ ...B, borderTopWidth: 0, flexDirection: 'row', backgroundColor: '#ececec' }} wrap={false}>
             <Text style={[S.b, { width: '56%', paddingVertical: 3, textAlign: 'center' }]}>FINAL TOTAL – Inclusive of All Applicable GST</Text>
             <Text style={[S.b, { width: '44%', paddingVertical: 3, paddingHorizontal: 6, borderLeftWidth: 0.7 }]}>{total}/-</Text>

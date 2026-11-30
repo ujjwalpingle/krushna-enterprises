@@ -123,8 +123,7 @@ export function defaultPackage(): Package {
   })
 }
 
-export const HEATER_LPD = [100, 150, 200, 250, 300, 500]
-export const HEATER_TYPES = ['ETC (evacuated tube)', 'FPC (flat plate)']
+export const HEATER_LPD = [100, 150, 200, 250, 300, 400, 500, 600, 700, 750, 800, 900, 1000]
 
 export const HEATER_INTRO = DEFAULT_INTRO
   .replace('proposed solar project', 'proposed solar water heater')
@@ -132,14 +131,14 @@ export const HEATER_INTRO = DEFAULT_INTRO
 
 /** Water heater counterpart of applyConfig: regenerates the tables, capacity line and subject. */
 export function applyHeaterConfig(p: Package, heater: HeaterConfig): Package {
-  const { lpd, type, make, qty } = heater
+  const { lpd, make, qty } = heater
   const each = lpd > 0 ? `${lpd} LPD` : '–'
   const total = lpd > 0 && qty > 0 ? `${lpd * qty} LPD` : '–'
   return {
     ...p,
     heater,
     subject: `Submission of rate quotation for ${each} solar water heater`,
-    kit: [{ id: 'kit-heater', item: `${each} Solar Water Heater`, qty: dash(qty), panels: dash(type), total, make: dash(make) }],
+    kit: [{ id: 'kit-heater', item: `${each} Solar Water Heater`, qty: dash(qty), panels: '', total, make: dash(make) }],
     capacityNote: `Total solar water heater capacity: ${total}`,
     accessories: p.accessories.map((r) =>
       r.id === 'acc-heater' ? { ...r, item: `${dash(qty)} No. ${each} solar water heater`, make: dash(make) } : r),
@@ -158,7 +157,7 @@ export function heaterPackage(): Package {
       { id: id(), item: 'Installation and labor charges', make: '–', amount: 'As per standards' },
     ],
     gstRate: 5,
-  }, { lpd: 0, type: HEATER_TYPES[0], make: '', qty: 1 })
+  }, { lpd: 0, make: '', qty: 1 })
 }
 
 /** Repair and maintenance quotation. Subject, introduction and table rows are edited per job. */

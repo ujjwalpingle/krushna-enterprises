@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { allocateNumber, customersRepo, docsRepo, getSettings, newId, productsRepo } from '../lib/storage'
-import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, HEATER_LPD, HEATER_TYPES, PANEL_MAKES, PANEL_WATTS, applyConfig, applyHeaterConfig, defaultPackage, heaterPackage, maintenancePackage, newDoc, newPackage, panelsFor, today } from '../lib/defaults'
+import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, HEATER_LPD, PANEL_MAKES, PANEL_WATTS, applyConfig, applyHeaterConfig, defaultPackage, heaterPackage, maintenancePackage, newDoc, newPackage, panelsFor } from '../lib/defaults'
 import { computeTotals, fmtPaise, isIntraState } from '../lib/totals'
 import { duplicateDoc } from '../lib/duplicate'
+import { convertToInvoice } from '../lib/convert'
 import PaymentsPanel from '../components/PaymentsPanel'
 import { Button, Field, Modal, NumInput, PageHeader, SectionTitle, StatusBadge, inputCls } from '../components/ui'
 import { SECTIONS, SECTION_STARTERS, sectionOf, withPlain } from '../lib/sections'
@@ -103,9 +104,9 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
     if (!doc!.billTo.name.trim()) { setMsg('Select or enter a customer (Bill To name).'); return false }
     const k = doc!.pkg
     const h = k?.heater
-    if (h && !(h.lpd > 0 && h.qty > 0 && h.type && h.make.trim())) { setMsg('Fill the water heater details: capacity, type, make and quantity.'); return false }
+    if (h && !(h.lpd > 0 && h.qty > 0 && h.make.trim())) { setMsg('Fill the water heater details: capacity, make and quantity.'); return false }
     const m = k?.maintenance
-    if (m && !(k!.subject.trim() && k!.intro.trim() && m.rows.length > 0 && m.rows.every((r) => r.item.trim()))) { setMsg('Fill the subject, introduction and every particular (remove empty rows).'); return false }
+    if (m && !(k!.subject.trim() && k!.intro.trim() && m.rows.some((r) => r.item.trim()))) { setMsg('Fill the subject, introduction and at least one particular.'); return false }
     if (k && !h && !m && !(k.kw > 0 && k.panelWatt > 0 && k.panelCount > 0 && k.panelMake && k.inverterMake && k.cableMake)) { setMsg('Fill the system configuration: kW, panel make, watt, panels, inverter and cable make.'); return false }
     if (k && !(k.total > 0)) { setMsg('Enter the total price (inclusive of GST).'); return false }
     if (!doc!.pkg && doc!.lines.length === 0) { setMsg('Add at least one line item.'); return false }
@@ -129,16 +130,10 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
   }
 
   async function convert() {
+    if (!valid() || !confirm('Create an invoice from this quotation? The quotation will be locked.')) return
     const q = await save()
     if (!q) return
-    const now = new Date().toISOString()
-    const inv: Doc = {
-      ...q, id: newId(), kind: 'invoice', number: null, date: today(), validUntil: '', status: 'draft',
-      quotationId: q.id, invoiceId: undefined, pkg: undefined, totals: undefined, company: undefined,
-      lines: q.lines.map((l) => ({ ...l, id: newId() })), createdAt: now, updatedAt: now,
-    }
-    await docsRepo.save(inv)
-    await docsRepo.save({ ...q, status: 'converted', invoiceId: inv.id })
+    const inv = await convertToInvoice(q)
     nav(`/invoices/${inv.id}`)
   }
 
@@ -316,7 +311,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
               {statuses.map((x) => <option key={x}>{x}</option>)}
             </select>
           )}
-          {isQ && doc.status === 'accepted' && <Button variant="secondary" onClick={convert}>Convert to invoice</Button>}
+          {isQ && !dis && doc.status !== 'rejected' && <Button onClick={convert}>Convert to invoice</Button>}
           {isQ && doc.invoiceId && <Button variant="secondary" onClick={() => nav(`/invoices/${doc.invoiceId}`)}>Open invoice</Button>}
           {!isQ && doc.status === 'draft' && <Button onClick={issue}>Issue invoice</Button>}
           {!isQ && doc.status === 'issued' && <Button variant="danger" onClick={async () => { if (confirm('Cancel this invoice? The record is kept.')) await save({ status: 'cancelled' }) }}>Cancel invoice</Button>}
@@ -364,9 +359,8 @@ function HeaterFields({ pkg, heater, setPkg, dis }: { pkg: NonNullable<Doc['pkg'
   return (
     <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Water heater details</div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Field label="Capacity (litres per day)"><Pick dis={dis} value={heater.lpd ? String(heater.lpd) : ''} options={HEATER_LPD.map(String)} onChange={(v) => cfg({ lpd: Number(v) })} /></Field>
-        <Field label="Heater type"><Pick dis={dis} value={heater.type} options={HEATER_TYPES} onChange={(v) => cfg({ type: v })} /></Field>
         <Field label="Make"><input disabled={dis} className={inputCls} placeholder="Brand name" value={heater.make} onChange={(e) => cfg({ make: e.target.value })} /></Field>
         <Field label="Quantity"><NumInput blankZero disabled={dis} value={heater.qty} onChange={(n) => cfg({ qty: n })} /></Field>
       </div>
@@ -391,9 +385,31 @@ function MaintenanceFields({ pkg, maintenance, setPkg, dis }: { pkg: NonNullable
             {!dis && <button type="button" className="text-red-600" onClick={() => set({ rows: maintenance.rows.filter((_, j) => j !== i) })} aria-label="Remove row">✕</button>}
           </div>
         ))}
-        {!dis && <Button variant="secondary" onClick={() => set({ rows: [...maintenance.rows, { id: newId(), item: '', remarks: 'Included' }] })}>+ Add row</Button>}
+        {!dis && <Button variant="secondary" onClick={() => set({ rows: [...maintenance.rows, { id: newId(), item: '', remarks: '' }] })}>+ Blank line</Button>}
       </div>
       <Field label="Signatory name"><input disabled={dis} className={inputCls} value={maintenance.signatory} onChange={(e) => set({ signatory: e.target.value })} /></Field>
+    </div>
+  )
+}
+
+/** Editable accessories table of a water heater quotation. The heater's own row follows the details above. */
+function HeaterRows({ rows, setPkg, dis }: { rows: NonNullable<Doc['pkg']>['accessories']; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean }) {
+  const setRow = (i: number, p: Partial<(typeof rows)[number]>) => setPkg({ accessories: rows.map((r, j) => (j === i ? { ...r, ...p } : r)) })
+  return (
+    <div className="space-y-2">
+      <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Accessories &amp; installation (item, make, amount)</div>
+      {rows.map((r, i) => {
+        const auto = r.id === 'acc-heater'
+        return (
+          <div key={r.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+            <input disabled={dis || auto} aria-label={`Item ${i + 1}`} placeholder="Item" className={`${inputCls} sm:flex-[2]`} value={r.item} onChange={(e) => setRow(i, { item: e.target.value })} />
+            <input disabled={dis || auto} aria-label={`Make ${i + 1}`} placeholder="Make" className={`${inputCls} sm:flex-1`} value={r.make} onChange={(e) => setRow(i, { make: e.target.value })} />
+            <input disabled={dis} aria-label={`Amount ${i + 1}`} placeholder="Amount" className={`${inputCls} sm:flex-1`} value={r.amount} onChange={(e) => setRow(i, { amount: e.target.value })} />
+            {!dis && <button type="button" disabled={auto} className="text-red-600 disabled:invisible" onClick={() => setPkg({ accessories: rows.filter((_, j) => j !== i) })} aria-label="Remove row">✕</button>}
+          </div>
+        )
+      })}
+      {!dis && <Button variant="secondary" onClick={() => setPkg({ accessories: [...rows, { id: newId(), item: '', make: '', amount: '' }] })}>+ Blank line</Button>}
     </div>
   )
 }
@@ -422,7 +438,8 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
         </div>
       )}
       <Field label="Reference (their letter no. and date)"><input disabled={dis} placeholder="Your Letter No. ... (Dated: ...)" className={inputCls} value={pkg.reference} onChange={(e) => setPkg({ reference: e.target.value })} /></Field>
-      {!pkg.maintenance && <p className="text-xs text-slate-600">Subject, introduction, equipment tables, accessories and payment terms are fixed in the template and fill in from the configuration above.</p>}
+      {pkg.heater && <HeaterRows rows={pkg.accessories} setPkg={setPkg} dis={dis} />}
+      {!pkg.maintenance && <p className="text-xs text-slate-600">{pkg.heater ? 'Subject, introduction, equipment table and payment terms' : 'Subject, introduction, equipment tables, accessories and payment terms'} are fixed in the template and fill in from the configuration above.</p>}
 
       <div className="ml-auto grid w-full grid-cols-2 sm:w-96 items-center gap-2 text-sm">
         {!pkg.heater && !pkg.maintenance && <>
