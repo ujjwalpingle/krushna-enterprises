@@ -156,6 +156,15 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
     setMsg('Payment saved.')
   }
 
+  // The signature choice only affects printing, so it can also be changed on a locked document.
+  async function setSigning(digitalSign: boolean) {
+    if (!locked) return set({ digitalSign })
+    const d: Doc = { ...doc!, digitalSign, updatedAt: new Date().toISOString() }
+    setDoc(d)
+    await docsRepo.save(d)
+    setMsg('Saved.')
+  }
+
   const statuses = ['draft', 'sent', 'accepted', 'rejected']
   const dis = locked
   const pkg = doc.pkg
@@ -298,6 +307,13 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
         </>)}
 
         {!isQ && doc.status !== 'draft' && <PaymentsPanel doc={doc} totalPaise={t.grandTotal} onChange={savePayments} />}
+
+        <Field label="Signature" className="w-full sm:w-80">
+          <select className={inputCls} value={doc.digitalSign ? 'digital' : 'manual'} onChange={(e) => setSigning(e.target.value === 'digital')}>
+            <option value="manual">Sign manually (space for signature)</option>
+            <option value="digital">Digitally signed (no signature needed)</option>
+          </select>
+        </Field>
 
         <Field label="Notes (printed on the document)"><textarea disabled={dis} rows={2} className={inputCls} value={doc.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
 

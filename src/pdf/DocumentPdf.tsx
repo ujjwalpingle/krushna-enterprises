@@ -32,6 +32,8 @@ function numbered(rows: string[][]): string[][] {
   return rows.map((r) => [r.some((c) => c.trim()) ? String(++n) : '', ...r].map((c) => c || ' '))
 }
 
+const signNote = (what: 'quotation' | 'invoice' | 'bill') => `This is a digitally signed ${what} and does not require a signature.`
+
 function Grid({ widths, head, rows, boldLast, aligns }: { widths: string[]; head: string[]; rows: string[][]; boldLast?: boolean; aligns?: ('center' | 'left' | 'right')[] }) {
   const cell = (w: string, i: number, bold?: boolean) => ({
     width: w, paddingVertical: 3, paddingHorizontal: 6, textAlign: aligns?.[i] ?? (i === 0 ? 'center' : 'left'),
@@ -115,8 +117,10 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
         <View wrap={false} style={{ marginTop: 14 }}>
           <Text>Yours faithfully,</Text>
           <Text style={S.b}>FOR {up(c.businessName)}</Text>
-          <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
-          <Text style={S.b}>AUTHORISED SIGNATORY</Text>
+          {doc.digitalSign ? <Text style={{ marginTop: 8 }}>{signNote('quotation')}</Text> : <>
+            <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
+            <Text style={S.b}>AUTHORISED SIGNATORY</Text>
+          </>}
         </View>
 
         <Text fixed style={{ position: 'absolute', bottom: 24, right: 42, fontSize: 9 }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
@@ -179,6 +183,7 @@ function MaintenancePdf({ doc, company: c, totals: t }: { doc: Doc; company: Set
         <View wrap={false} style={{ marginTop: 40 }}>
           <Text style={S.b}>For {up(c.businessName)}</Text>
           {m.signatory ? <Text style={[S.b, { marginTop: 18 }]}>{up(m.signatory)}</Text> : null}
+          {doc.digitalSign ? <Text style={{ marginTop: 8 }}>{signNote('quotation')}</Text> : null}
         </View>
 
         <Text fixed style={{ position: 'absolute', bottom: 24, right: 42, fontSize: 9 }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
@@ -233,8 +238,10 @@ function PlainBillPdf({ doc, company: c, totals: t }: { doc: Doc; company: Setti
 
         <View wrap={false} style={{ marginTop: 24 }}>
           <Text style={S.b}>FOR {up(c.businessName)}</Text>
-          <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
-          <Text style={S.b}>AUTHORISED SIGNATORY</Text>
+          {doc.digitalSign ? <Text style={{ marginTop: 8 }}>{signNote('bill')}</Text> : <>
+            <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
+            <Text style={S.b}>AUTHORISED SIGNATORY</Text>
+          </>}
         </View>
         <Text fixed style={{ position: 'absolute', bottom: 24, right: 42, fontSize: 9 }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
       </Page>
@@ -323,11 +330,12 @@ export default function DocumentPdf({ doc, company: c, totals: t }: { doc: Doc; 
           <Text>Bank Name: {c.bankName}</Text><Text>A/C: {c.bankAccount}</Text><Text>IFSC: {c.ifsc}</Text>
           {c.bankBranch ? <Text>Branch: {c.bankBranch}</Text> : null}
         </View>
-        <View wrap={false} style={{ marginTop: 24, alignItems: 'flex-end' }}>
-          <Text style={S.b}>Authorised Signatory</Text>
-          <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
-        </View>
-        {inv && <Text style={{ fontSize: 8.5, marginTop: 14 }}>This is a computer-generated invoice and does not require a signature.</Text>}
+        {doc.digitalSign ? <Text style={{ marginTop: 24 }}>{signNote(inv ? 'invoice' : 'quotation')}</Text> : (
+          <View wrap={false} style={{ marginTop: 24, alignItems: 'flex-end' }}>
+            <Text style={S.b}>Authorised Signatory</Text>
+            <View style={{ width: 150, borderBottomWidth: 0.7, marginTop: 30 }} />
+          </View>
+        )}
 
         <View fixed style={{ position: 'absolute', bottom: 24, left: 42, right: 42, flexDirection: 'row', justifyContent: 'space-between', fontSize: 9 }}>
           <Text>For queries: {c.phone} | {c.email}</Text>

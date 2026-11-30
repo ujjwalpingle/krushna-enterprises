@@ -71,5 +71,10 @@ it('renders the maintenance and water heater quotations', async () => {
     const buf = await renderToBuffer(<DocumentPdf doc={doc} company={DEFAULT_SETTINGS} totals={t} />)
     expect(buf.subarray(0, 4).toString()).toBe('%PDF')
     if (process.env.PDF_DIR) writeFileSync(`${process.env.PDF_DIR}/${name}.pdf`, buf)
+    for (const [suffix, extra] of [['digital', {}], ['digital-invoice', { kind: 'invoice', pkg: undefined }], ['digital-bill', { kind: 'invoice', pkg: undefined, plain: true }]] as const) {
+      const signed = await renderToBuffer(<DocumentPdf doc={{ ...doc, ...extra, digitalSign: true }} company={DEFAULT_SETTINGS} totals={t} />)
+      expect(signed.subarray(0, 4).toString()).toBe('%PDF')
+      if (process.env.PDF_DIR) writeFileSync(`${process.env.PDF_DIR}/${name}-${suffix}.pdf`, signed)
+    }
   }
 })

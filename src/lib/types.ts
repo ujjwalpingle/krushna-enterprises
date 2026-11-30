@@ -135,6 +135,8 @@ export type Doc = {
   finalAmount: number | null
   notes: string
   section?: Section
+  /** Prints a "digitally signed" note in place of the space for a signature. Absent means signed by hand. */
+  digitalSign?: boolean
   /** Plain bill: items and a total only, no GST lines (invoices). */
   plain?: boolean
   /** Printed as "SUB:-" under the customer. */
