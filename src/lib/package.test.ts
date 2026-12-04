@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { applyConfig, applyHeaterConfig, heaterPackage, newPackage, panelsFor } from './defaults'
+import { applyConfig, applyHeaterConfig, defaultPackage, heaterPackage, newPackage, panelsFor } from './defaults'
 
 const cfg = { kw: 20, panelWatt: 600, panelMake: 'Waaree', panelCount: panelsFor(20, 600), inverterMake: 'SOLARYAAN', cableMake: 'POLYCAB' }
 
@@ -36,4 +36,14 @@ it('builds the water heater template from its details', () => {
   expect(p.accessories[0].item).toBe('2 No. 200 LPD solar water heater')
   expect(p.accessories[0].make).toBe('Test Make')
   expect(p.intro).not.toContain('solar project')
+})
+
+it('preloads the 8 kW solar panel quotation and keeps added lines when the setup changes', () => {
+  const p = defaultPackage()
+  expect([p.kw, p.panelCount, p.total]).toEqual([8, 14, 0])
+  expect(p.accessories[0].item).toBe('14 Nos. DCR 610W solar panels')
+  expect(p.accessories[1].item).toBe('1 No. 8 KW inverter')
+  const added = { id: 'x', item: 'Net meter', make: '', amount: 'Included' }
+  const next = applyConfig({ ...p, accessories: [...p.accessories, added], inverterMake: 'POLYCAB' })
+  expect(next.accessories.at(-1)).toEqual(added)
 })

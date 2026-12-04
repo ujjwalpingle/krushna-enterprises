@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { Button, Field, Modal, PageHeader, SearchBar, inputCls, useList } from './ui'
 import type { Repo } from '../lib/storage'
 
-export type FieldDef<T> = { key: keyof T & string; label: string; type?: 'text' | 'number' | 'textarea'; list?: boolean }
+export type FieldDef<T> = { key: keyof T & string; label: string; type?: 'text' | 'number' | 'textarea'; list?: boolean; /** Percentages to pick from in a dropdown. */ options?: number[] }
 
 export default function CrudPage<T extends { id: string }>({
   title, noun, repo, fields, blank, required, extra, toolbar,
@@ -50,7 +50,12 @@ export default function CrudPage<T extends { id: string }>({
           <div className="space-y-3">
             {fields.map((f) => (
               <Field key={f.key} label={f.label}>
-                {f.type === 'textarea' ? (
+                {f.options ? (
+                  // A saved value that is not in the list stays selectable, so editing never changes it silently.
+                  <select className={inputCls} value={String(edit[f.key])} onChange={(e) => setEdit({ ...edit, [f.key]: Number(e.target.value) })}>
+                    {[...new Set([...f.options, Number(edit[f.key])])].sort((a, b) => a - b).map((o) => <option key={o} value={o}>{o}%</option>)}
+                  </select>
+                ) : f.type === 'textarea' ? (
                   <textarea rows={3} className={inputCls} value={String(edit[f.key] ?? '')} onChange={(e) => setEdit({ ...edit, [f.key]: e.target.value })} />
                 ) : (
                   <input

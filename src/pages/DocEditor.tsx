@@ -411,20 +411,28 @@ function MaintenanceFields({ pkg, maintenance, setPkg, dis }: { pkg: NonNullable
   )
 }
 
-/** Editable accessories table of a water heater quotation. The heater's own row follows the details above. */
-function HeaterRows({ rows, setPkg, dis }: { rows: NonNullable<Doc['pkg']>['accessories']; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean }) {
+/** Which cells of a row are filled in from the details above, and so cannot be typed over. */
+const AUTO_CELLS: Record<string, { item?: boolean; make?: boolean }> = {
+  'acc-heater': { item: true, make: true },
+  'acc-panels': { item: true, make: true },
+  'acc-inv': { item: true, make: true },
+  'acc-wiring': { make: true },
+}
+
+/** Editable accessories table of a solar panel or water heater quotation. */
+function AccessoryRows({ rows, setPkg, dis }: { rows: NonNullable<Doc['pkg']>['accessories']; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean }) {
   const setRow = (i: number, p: Partial<(typeof rows)[number]>) => setPkg({ accessories: rows.map((r, j) => (j === i ? { ...r, ...p } : r)) })
   return (
     <div className="space-y-2">
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Accessories &amp; installation (item, make, amount)</div>
       {rows.map((r, i) => {
-        const auto = r.id === 'acc-heater'
+        const auto = AUTO_CELLS[r.id]
         return (
           <div key={r.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-            <input disabled={dis || auto} aria-label={`Item ${i + 1}`} placeholder="Item" className={`${inputCls} sm:flex-[2]`} value={r.item} onChange={(e) => setRow(i, { item: e.target.value })} />
-            <input disabled={dis || auto} aria-label={`Make ${i + 1}`} placeholder="Make" className={`${inputCls} sm:flex-1`} value={r.make} onChange={(e) => setRow(i, { make: e.target.value })} />
+            <input disabled={dis || auto?.item} aria-label={`Item ${i + 1}`} placeholder="Item" className={`${inputCls} sm:flex-[2]`} value={r.item} onChange={(e) => setRow(i, { item: e.target.value })} />
+            <input disabled={dis || auto?.make} aria-label={`Make ${i + 1}`} placeholder="Make" className={`${inputCls} sm:flex-1`} value={r.make} onChange={(e) => setRow(i, { make: e.target.value })} />
             <input disabled={dis} aria-label={`Amount ${i + 1}`} placeholder="Amount" className={`${inputCls} sm:flex-1`} value={r.amount} onChange={(e) => setRow(i, { amount: e.target.value })} />
-            {!dis && <button type="button" disabled={auto} className="text-red-600 disabled:invisible" onClick={() => setPkg({ accessories: rows.filter((_, j) => j !== i) })} aria-label="Remove row">✕</button>}
+            {!dis && <button type="button" disabled={!!auto} className="text-red-600 disabled:invisible" onClick={() => setPkg({ accessories: rows.filter((_, j) => j !== i) })} aria-label="Remove row">✕</button>}
           </div>
         )
       })}
@@ -457,8 +465,8 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
         </div>
       )}
       <Field label="Reference (their letter no. and date)"><input disabled={dis} placeholder="Your Letter No. ... (Dated: ...)" className={inputCls} value={pkg.reference} onChange={(e) => setPkg({ reference: e.target.value })} /></Field>
-      {pkg.heater && <HeaterRows rows={pkg.accessories} setPkg={setPkg} dis={dis} />}
-      {!pkg.maintenance && <p className="text-xs text-slate-600">{pkg.heater ? 'Subject, introduction, equipment table and payment terms' : 'Subject, introduction, equipment tables, accessories and payment terms'} are fixed in the template and fill in from the configuration above.</p>}
+      {!pkg.maintenance && <AccessoryRows rows={pkg.accessories} setPkg={setPkg} dis={dis} />}
+      {!pkg.maintenance && <p className="text-xs text-slate-600">Subject, introduction, equipment {pkg.heater ? 'table' : 'tables'} and payment terms are fixed in the template and fill in from the configuration above.</p>}
 
       <div className="ml-auto grid w-full grid-cols-2 sm:w-96 items-center gap-2 text-sm">
         {!pkg.heater && !pkg.maintenance && <>

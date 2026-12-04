@@ -58,7 +58,7 @@ export const DEFAULT_INTRO =
 
 // Dropdown choices. Add a brand here to make it appear in the quotation form.
 export const PANEL_MAKES = ['Waaree', 'Tata', 'Redren', 'Adani']
-export const INVERTER_MAKES = ['SOLARYAAN']
+export const INVERTER_MAKES = ['SOLARYAAN', 'POLYCAB']
 export const CABLE_MAKES = ['POLYCAB']
 export const PANEL_WATTS = [440, 450, 535, 540, 545, 550, 555, 575, 580, 585, 590, 600, 610, 620, 650, 670, 700]
 
@@ -109,16 +109,16 @@ export function newPackage(): Package {
       { id: id(), item: 'Fabrication structure', make: 'Custom', amount: 'As required' },
       { id: id(), item: 'Installation and labor charges', make: '–', amount: 'As per standards' },
     ],
-    paymentTerms: '40% to be paid in advance for material and equipment delivery.',
+    paymentTerms: '40% to be paid in advance for material and equipment delivery, and 60% after completion of the project.',
     total: 0,
     gstRate: 12,
   })
 }
 
-/** The standard 20 kW rate quotation, fully pre-loaded. Only the price, reference and the dropdowns need touching. */
+/** The standard 8 kW rate quotation, fully pre-loaded. Only the price, reference and the dropdowns need touching. */
 export function defaultPackage(): Package {
   return applyConfig({
-    ...newPackage(), kw: 20, panelWatt: 600, panelCount: panelsFor(20, 600),
+    ...newPackage(), kw: 8, panelWatt: 610, dcr: true, panelCount: panelsFor(8, 610),
     panelMake: PANEL_MAKES[0], inverterMake: INVERTER_MAKES[0], cableMake: CABLE_MAKES[0],
   })
 }

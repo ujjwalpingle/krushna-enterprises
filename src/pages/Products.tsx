@@ -5,6 +5,9 @@ import { STANDARD_PRODUCTS } from '../lib/catalog'
 import { productsRepo, newId } from '../lib/storage'
 import type { Product } from '../lib/types'
 
+// 12% is kept for products saved with the old rate.
+const GST_RATES = [0, 5, 12, 18, 40]
+
 export default function Products() {
   const [msg, setMsg] = useState('')
   async function addStandard(reload: () => void) {
@@ -27,7 +30,7 @@ export default function Products() {
           { key: 'hsn', label: 'HSN/SAC', list: true },
           { key: 'unit', label: 'Unit', list: true },
           { key: 'price', label: 'Price (INR, excl. GST)', type: 'number', list: true },
-          { key: 'gstRate', label: 'GST %', type: 'number', list: true },
+          { key: 'gstRate', label: 'GST %', options: GST_RATES, list: true },
         ]} />
     </>
   )
