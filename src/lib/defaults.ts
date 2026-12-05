@@ -60,7 +60,8 @@ export const DEFAULT_INTRO =
 export const PANEL_MAKES = ['Waaree', 'Tata', 'Redren', 'Adani']
 export const INVERTER_MAKES = ['SOLARYAAN', 'POLYCAB']
 export const CABLE_MAKES = ['POLYCAB']
-export const PANEL_WATTS = [440, 450, 535, 540, 545, 550, 555, 575, 580, 585, 590, 600, 610, 612, 620, 650, 670, 700]
+// 440 W to 700 W in steps of 5, plus the 612 W model.
+export const PANEL_WATTS = [...Array.from({ length: 53 }, (_, i) => 440 + i * 5), 612].sort((a, b) => a - b)
 
 const trimNum = (n: number) => String(Number(n.toFixed(2)))
 const dash = (v: string | number) => (v ? String(v) : '–')
