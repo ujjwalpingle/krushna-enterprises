@@ -81,6 +81,8 @@ export type Package = {
   maintenance?: MaintenanceConfig
   /** Lump-sum price inclusive of all GST, in rupees. */
   total: number
+  /** Rupees taken off `total`; the customer pays total - discount. Absent on quotations without a discount. */
+  discount?: number
   /** GST % used to split the lump sum when it becomes a tax invoice. */
   gstRate: number
 }

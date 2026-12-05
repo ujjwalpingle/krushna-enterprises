@@ -56,12 +56,14 @@ function Grid({ widths, head, rows, boldLast, aligns }: { widths: string[]; head
   )
 }
 
+const rupees = (n: number) => new Intl.NumberFormat('en-IN').format(Math.round(n))
+
 function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Settings; totals: Totals }) {
   const p = doc.pkg!
-  const total = new Intl.NumberFormat('en-IN').format(Math.round(t.grandTotal / 100))
+  const total = rupees(t.grandTotal / 100)
   return (
     <Document title={`Quotation ${doc.number ?? ''}`}>
-      <Page size="A4" style={[S.page, { fontSize: 10, paddingTop: 22, paddingBottom: 36 }]}>
+      <Page size="A4" style={[S.page, { fontSize: p.discount ? 9.4 : 10, paddingTop: 22, paddingBottom: 36 }]}>
         <View style={{ alignItems: 'center', marginBottom: 4 }}><LogoPdf size={46} /></View>
         <Text style={[S.c, S.b, { fontSize: 17 }]}>{up(c.businessName)}</Text>
         <Text style={[S.c, { marginTop: 3 }]}>{up(c.address)}</Text>
@@ -91,7 +93,9 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
         {p.capacityNote ? <Text style={[S.b, { marginTop: 8 }]}>{up(p.capacityNote)}</Text> : null}
 
         <Grid widths={['11%', '39%', '25%', '25%']} head={['Sr. No.', p.heater ? 'Accessories & installation' : 'Accessories, cables & wiring', 'Make', 'Amount']}
-          rows={[...numbered(p.accessories.map((r) => [r.item, r.make, r.amount])), ['', 'FINAL TOTAL – Inclusive of all applicable GST', '', `${total}/-`]]} boldLast />
+          rows={[...numbered(p.accessories.map((r) => [r.item, r.make, r.amount])),
+            ...(p.discount ? [[' ', 'Total', ' ', `${rupees(p.total)}/-`], [' ', 'Less: Discount', ' ', `- ${rupees(p.discount)}/-`]] : []),
+            ['', 'FINAL TOTAL – Inclusive of all applicable GST', '', `${total}/-`]]} boldLast />
         <Text style={{ marginTop: 6 }}><Text style={S.b}>Amount in words: </Text>{t.words}.</Text>
 
         <View wrap={false} style={{ marginTop: 8 }}>
@@ -135,7 +139,7 @@ function PackagePdf({ doc, company: c, totals: t }: { doc: Doc; company: Setting
 function MaintenancePdf({ doc, company: c, totals: t }: { doc: Doc; company: Settings; totals: Totals }) {
   const p = doc.pkg!
   const m = p.maintenance!
-  const total = new Intl.NumberFormat('en-IN').format(Math.round(t.grandTotal / 100))
+  const total = rupees(t.grandTotal / 100)
   return (
     <Document title={`Quotation ${doc.number ?? ''}`}>
       <Page size="A4" style={[S.page, { fontSize: 10, paddingTop: 28, paddingBottom: 44 }]}>
@@ -163,6 +167,12 @@ function MaintenancePdf({ doc, company: c, totals: t }: { doc: Doc; company: Set
         <View style={{ marginTop: 18 }}>
           <Grid widths={['11%', '45%', '44%']} head={['Sr. No.', 'Particulars', 'Remarks']}
             rows={numbered(m.rows.map((r) => [r.item, r.remarks]))} />
+          {(p.discount ? [['Total', `${rupees(p.total)}/-`], ['Less: Discount', `- ${rupees(p.discount)}/-`]] : []).map(([label, value]) => (
+            <View key={label} style={{ ...B, borderTopWidth: 0, flexDirection: 'row' }} wrap={false}>
+              <Text style={{ width: '56%', paddingVertical: 3, textAlign: 'center' }}>{label}</Text>
+              <Text style={{ width: '44%', paddingVertical: 3, paddingHorizontal: 6, borderLeftWidth: 0.7 }}>{value}</Text>
+            </View>
+          ))}
           <View style={{ ...B, borderTopWidth: 0, flexDirection: 'row', backgroundColor: '#ececec' }} wrap={false}>
             <Text style={[S.b, { width: '56%', paddingVertical: 3, textAlign: 'center' }]}>FINAL TOTAL – Inclusive of All Applicable GST</Text>
             <Text style={[S.b, { width: '44%', paddingVertical: 3, paddingHorizontal: 6, borderLeftWidth: 0.7 }]}>{total}/-</Text>

@@ -86,7 +86,7 @@ export function applyConfig(p: Package): Package {
       { id: 'kit-panels', item: `${kit} KW Solar Kit (${type} Panel ${watt})`, qty: '1', panels: dash(p.panelCount), total: `${dc} KW`, make: dash(p.panelMake) },
       { id: 'kit-inv', item: `${kit} KW Inverter`, qty: '1', panels: '–', total: `${kit} KW`, make: dash(p.inverterMake) },
     ],
-    capacityNote: `Total solar panel & inverter capacity: ${kit} KW`,
+    capacityNote: `Total solar panel & inverter capacity: ${kit} KW\nMSCB Sanction Load: ${kit} KW`,
     accessories,
   }
 }
@@ -115,6 +115,9 @@ export function reconfigure(p: Package, patch: Partial<Package>): Package {
     accessories: rows(p.accessories, before.accessories, after.accessories),
   }
 }
+
+/** What the customer pays on a rate quotation: the GST-inclusive price less any discount. */
+export const netTotal = (p: Package): number => Number((p.total - (p.discount ?? 0)).toFixed(2))
 
 export function newPackage(): Package {
   const id = () => crypto.randomUUID()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyConfig, applyHeaterConfig, defaultPackage, heaterPackage, newPackage, panelsFor, reconfigure } from './defaults'
+import { applyConfig, applyHeaterConfig, defaultPackage, netTotal, heaterPackage, newPackage, panelsFor, reconfigure } from './defaults'
 
 const cfg = { kw: 20, panelWatt: 600, panelMake: 'Waaree', panelCount: panelsFor(20, 600), inverterMake: 'SOLARYAAN', cableMake: 'POLYCAB' }
 
@@ -74,4 +74,17 @@ describe('editing predefined text', () => {
     expect(next.accessories).toHaveLength(p.accessories.length - 1)
     expect(next.kit[0].make).toBe('Racold')
   })
+})
+
+it('shows the sanction load for the selected kW', () => {
+  const p = defaultPackage()
+  expect(p.capacityNote).toContain('MSCB Sanction Load: 8 KW')
+  expect(reconfigure(p, { kw: 5 }).capacityNote).toContain('MSCB Sanction Load: 5 KW')
+  expect(p.paymentTerms).toContain('60% after completion')
+  expect(heaterPackage().capacityNote).not.toContain('Sanction')
+})
+
+it('takes the discount off the final total', () => {
+  expect(netTotal({ ...defaultPackage(), total: 400000 })).toBe(400000)
+  expect(netTotal({ ...defaultPackage(), total: 400000, discount: 15000 })).toBe(385000)
 })

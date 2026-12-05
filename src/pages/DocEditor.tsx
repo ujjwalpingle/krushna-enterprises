@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { allocateNumber, customersRepo, docsRepo, getSettings, newId, productsRepo } from '../lib/storage'
-import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, HEATER_LPD, PANEL_MAKES, PANEL_WATTS, defaultPackage, heaterPackage, maintenancePackage, newDoc, newPackage, panelsFor, reconfigure } from '../lib/defaults'
+import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, HEATER_LPD, PANEL_MAKES, PANEL_WATTS, defaultPackage, heaterPackage, maintenancePackage, newDoc, newPackage, netTotal, panelsFor, reconfigure } from '../lib/defaults'
 import { computeTotals, fmtPaise, isIntraState, issueBlocker } from '../lib/totals'
 import { duplicateDoc } from '../lib/duplicate'
 import { convertToInvoice } from '../lib/convert'
@@ -17,9 +17,10 @@ function withPkgLines(d: Doc): Doc {
   if (!d.pkg) return d
   const g = d.pkg.gstRate
   const { description, hsn, unit } = SECTION_STARTERS[d.pkg.maintenance ? 'service' : d.pkg.heater ? 'heater' : 'panel']
-  const rate = Number((d.pkg.total / (1 + g / 100)).toFixed(6))
+  const net = netTotal(d.pkg)
+  const rate = Number((net / (1 + g / 100)).toFixed(6))
   return {
-    ...d, finalAmount: d.pkg.total,
+    ...d, finalAmount: net,
     lines: [{ id: d.lines[0]?.id ?? newId(), description, hsn, unit, qty: 1, rate, gstRate: g }],
   }
 }
@@ -102,6 +103,7 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
     if (m && !(k!.subject.trim() && k!.intro.trim() && m.rows.some((r) => r.item.trim()))) { setMsg('Fill the subject, introduction and at least one particular.'); return false }
     if (k && !h && !m && !(k.kw > 0 && k.panelWatt > 0 && k.panelCount > 0 && k.panelMake && k.inverterMake && k.cableMake)) { setMsg('Fill the system configuration: kW, panel make, watt, panels, inverter and cable make.'); return false }
     if (k && !(k.total > 0)) { setMsg('Enter the total price (inclusive of GST).'); return false }
+    if (k && !((k.discount ?? 0) >= 0 && netTotal(k) > 0)) { setMsg('The discount must be less than the total price.'); return false }
     if (!doc!.pkg && doc!.lines.length === 0) { setMsg('Add at least one line item.'); return false }
     return true
   }
@@ -420,7 +422,7 @@ function KitRows({ pkg, setPkg, dis }: { pkg: NonNullable<Doc['pkg']>; setPkg: (
           ))}
         </div>
       ))}
-      <Field label="Capacity line"><input disabled={dis} className={inputCls} value={pkg.capacityNote} onChange={(e) => setPkg({ capacityNote: e.target.value })} /></Field>
+      <Field label="Lines below the table"><textarea disabled={dis} rows={2} className={inputCls} value={pkg.capacityNote} onChange={(e) => setPkg({ capacityNote: e.target.value })} /></Field>
     </div>
   )
 }
@@ -488,8 +490,14 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
           <span>Price per kW, incl. GST (₹)</span>
           <NumInput blankZero disabled={dis} value={pkg.kw > 0 && pkg.total > 0 ? Math.round(pkg.total / pkg.kw) : 0} onChange={(n) => setPkg({ total: Math.round(n * pkg.kw) })} />
         </>}
-        <span className="font-medium">Final total, incl. GST (₹)</span>
+        <span className="font-medium">Total, incl. GST (₹)</span>
         <NumInput blankZero disabled={dis} value={pkg.total} onChange={(n) => setPkg({ total: n })} />
+        <span>Discount (₹)</span>
+        <NumInput blankZero disabled={dis} value={pkg.discount ?? 0} onChange={(n) => setPkg({ discount: n || undefined })} />
+        {!!pkg.discount && <>
+          <span className="font-medium">Final total after discount (₹)</span>
+          <span className="font-medium">{fmtPaise(Math.round(netTotal(pkg) * 100))}</span>
+        </>}
         <span>GST % (used when invoiced)</span>
         <Pick dis={dis} value={String(pkg.gstRate)} options={['0', '5', '12', '18']} onChange={(v) => setPkg({ gstRate: Number(v) })} />
         <span className="col-span-2 text-xs text-slate-600">Taxable {fmtPaise(t.groups[0]?.taxable ?? 0)} + GST {fmtPaise(t.groups[0]?.gst ?? 0)} = {t.words}</span>
