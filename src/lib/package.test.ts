@@ -78,8 +78,8 @@ describe('editing predefined text', () => {
 
 it('shows the sanction load for the selected kW', () => {
   const p = defaultPackage()
-  expect(p.capacityNote).toContain('MSCB Sanction Load: 8 KW')
-  expect(reconfigure(p, { kw: 5 }).capacityNote).toContain('MSCB Sanction Load: 5 KW')
+  expect(p.capacityNote).toContain('MSEB Sanction Load: 8 KW')
+  expect(reconfigure(p, { kw: 5 }).capacityNote).toContain('MSEB Sanction Load: 5 KW')
   expect(p.paymentTerms).toContain('60% after completion')
   expect(heaterPackage().capacityNote).not.toContain('Sanction')
 })
