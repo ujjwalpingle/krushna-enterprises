@@ -6,6 +6,8 @@ import { computeTotals, fmtPaise, isIntraState, issueBlocker } from '../lib/tota
 import { duplicateDoc } from '../lib/duplicate'
 import { convertToInvoice } from '../lib/convert'
 import PaymentsPanel from '../components/PaymentsPanel'
+import DragHandle from '../components/DragHandle'
+import { useReorder } from '../lib/reorder'
 import { Button, Field, Modal, NumInput, PageHeader, SectionTitle, StatusBadge, inputCls } from '../components/ui'
 import { SECTIONS, SECTION_STARTERS, sectionOf, withPlain } from '../lib/sections'
 import type { Customer, Doc, DocKind, Line, Payment, Product, Section, Settings } from '../lib/types'
@@ -35,9 +37,8 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
   const [sp] = useSearchParams()
   const [newCust, setNewCust] = useState<Customer | null>(null)
   const [qNo, setQNo] = useState('')
-  const [drag, setDrag] = useState<number | null>(null)
-  const [over, setOver] = useState<number | null>(null)
   const isQ = kind === 'quotation'
+  const lineDrag = useReorder(doc?.lines ?? [], (lines) => setDoc((d) => d && { ...d, lines }))
 
   useEffect(() => {
     (async () => {
@@ -77,14 +78,6 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
   const t = locked && doc.totals ? doc.totals : computeTotals(eff.lines, supply, eff.finalAmount)
   const set = (p: Partial<Doc>) => setDoc({ ...doc, ...p })
   const setLine = (i: number, p: Partial<Line>) => set({ lines: doc.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) })
-
-  function moveLine(from: number, to: number) {
-    if (from === to) return
-    const ls = [...doc!.lines]
-    const [m] = ls.splice(from, 1)
-    ls.splice(to, 0, m)
-    set({ lines: ls })
-  }
 
   async function duplicate() {
     if (!valid()) return
@@ -253,12 +246,8 @@ export default function DocEditor({ kind }: { kind: DocKind }) {
           <tbody>
             {doc.lines.map((l, i) => {
               return (
-                <tr key={l.id} className={over === i && drag !== null && drag !== i ? 'border-t-2 border-brand-500' : ''}
-                  onDragOver={(e) => { if (drag !== null) { e.preventDefault(); setOver(i) } }}
-                  onDrop={(e) => { e.preventDefault(); if (drag !== null) moveLine(drag, i); setDrag(null); setOver(null) }}>
-                  <td className="w-6 pr-1">{!dis && <span draggable title="Drag to reorder" className="cursor-grab select-none text-slate-500 active:cursor-grabbing"
-                    onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; const tr = (e.target as HTMLElement).closest('tr'); if (tr) e.dataTransfer.setDragImage(tr, 10, 10) }}
-                    onDragEnd={() => { setDrag(null); setOver(null) }}>⋮⋮</span>}</td>
+                <tr key={l.id} {...lineDrag.row(i)}>
+                  <td className="w-6 pr-1">{!dis && <DragHandle label={`Line ${i + 1}`} {...lineDrag.handle(i)} />}</td>
                   <td className="py-1 pr-2"><input disabled={dis} className={inputCls} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></td>
                   {!doc.plain && <td className="pr-2"><input disabled={dis} className={inputCls} value={l.hsn} onChange={(e) => setLine(i, { hsn: e.target.value })} /></td>}
                   <td className="pr-2"><NumInput disabled={dis} value={l.qty} onChange={(n) => setLine(i, { qty: n })} /></td>
@@ -390,6 +379,7 @@ function HeaterFields({ pkg, heater, setPkg, dis }: { pkg: NonNullable<Doc['pkg'
 function MaintenanceFields({ pkg, maintenance, setPkg, dis }: { pkg: NonNullable<Doc['pkg']>; maintenance: NonNullable<NonNullable<Doc['pkg']>['maintenance']>; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean }) {
   const set = (p: Partial<typeof maintenance>) => setPkg({ maintenance: { ...maintenance, ...p } })
   const setRow = (i: number, p: Partial<(typeof maintenance.rows)[number]>) => set({ rows: maintenance.rows.map((r, j) => (j === i ? { ...r, ...p } : r)) })
+  const drag = useReorder(maintenance.rows, (rows) => set({ rows }))
   return (
     <div className="space-y-3">
       <Field label="Subject (printed as SUB:-)"><input disabled={dis} className={inputCls} value={pkg.subject} onChange={(e) => setPkg({ subject: e.target.value })} /></Field>
@@ -397,10 +387,13 @@ function MaintenanceFields({ pkg, maintenance, setPkg, dis }: { pkg: NonNullable
       <div className="space-y-2">
         <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Particulars &amp; remarks</div>
         {maintenance.rows.map((r, i) => (
-          <div key={r.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div key={r.id} {...drag.row(i)} className="flex items-center gap-2 max-sm:border-b max-sm:border-slate-200 max-sm:pb-2">
+            {!dis && <DragHandle label={`Row ${i + 1}`} {...drag.handle(i)} />}
             <span className="w-5 text-sm text-slate-600">{i + 1}</span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
             <input disabled={dis} aria-label={`Particular ${i + 1}`} placeholder="Particular" className={`${inputCls} sm:flex-[2]`} value={r.item} onChange={(e) => setRow(i, { item: e.target.value })} />
             <input disabled={dis} aria-label={`Remarks ${i + 1}`} placeholder="Remarks" className={`${inputCls} sm:flex-1`} value={r.remarks} onChange={(e) => setRow(i, { remarks: e.target.value })} />
+            </div>
             {!dis && <button type="button" className="text-red-600" onClick={() => set({ rows: maintenance.rows.filter((_, j) => j !== i) })} aria-label="Remove row">✕</button>}
           </div>
         ))}
@@ -422,16 +415,20 @@ const AUTO_CELLS: Record<string, { item?: boolean; make?: boolean }> = {
 /** Editable accessories table of a solar panel or water heater quotation. */
 function AccessoryRows({ rows, setPkg, dis }: { rows: NonNullable<Doc['pkg']>['accessories']; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean }) {
   const setRow = (i: number, p: Partial<(typeof rows)[number]>) => setPkg({ accessories: rows.map((r, j) => (j === i ? { ...r, ...p } : r)) })
+  const drag = useReorder(rows, (accessories) => setPkg({ accessories }))
   return (
     <div className="space-y-2">
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Accessories &amp; installation (item, make, amount)</div>
       {rows.map((r, i) => {
         const auto = AUTO_CELLS[r.id]
         return (
-          <div key={r.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div key={r.id} {...drag.row(i)} className="flex items-center gap-2 max-sm:border-b max-sm:border-slate-200 max-sm:pb-2">
+            {!dis && <DragHandle label={`Item ${i + 1}`} {...drag.handle(i)} />}
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
             <input disabled={dis || auto?.item} aria-label={`Item ${i + 1}`} placeholder="Item" className={`${inputCls} sm:flex-[2]`} value={r.item} onChange={(e) => setRow(i, { item: e.target.value })} />
             <input disabled={dis || auto?.make} aria-label={`Make ${i + 1}`} placeholder="Make" className={`${inputCls} sm:flex-1`} value={r.make} onChange={(e) => setRow(i, { make: e.target.value })} />
             <input disabled={dis} aria-label={`Amount ${i + 1}`} placeholder="Amount" className={`${inputCls} sm:flex-1`} value={r.amount} onChange={(e) => setRow(i, { amount: e.target.value })} />
+            </div>
             {!dis && <button type="button" disabled={!!auto} className="text-red-600 disabled:invisible" onClick={() => setPkg({ accessories: rows.filter((_, j) => j !== i) })} aria-label="Remove row">✕</button>}
           </div>
         )
