@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { applyConfig, applyHeaterConfig, defaultPackage, heaterPackage, newPackage, panelsFor } from './defaults'
+import { describe, expect, it } from 'vitest'
+import { applyConfig, applyHeaterConfig, defaultPackage, heaterPackage, newPackage, panelsFor, reconfigure } from './defaults'
 
 const cfg = { kw: 20, panelWatt: 600, panelMake: 'Waaree', panelCount: panelsFor(20, 600), inverterMake: 'SOLARYAAN', cableMake: 'POLYCAB' }
 
@@ -46,4 +46,32 @@ it('preloads the 8 kW solar panel quotation and keeps added lines when the setup
   const added = { id: 'x', item: 'Net meter', make: '', amount: 'Included' }
   const next = applyConfig({ ...p, accessories: [...p.accessories, added], inverterMake: 'POLYCAB' })
   expect(next.accessories.at(-1)).toEqual(added)
+})
+
+describe('editing predefined text', () => {
+  it('keeps hand edits when an unrelated dropdown changes, and rewrites dependent text', () => {
+    const p = defaultPackage()
+    const edited = {
+      ...p, subject: 'My subject',
+      accessories: p.accessories.map((r) => (r.id === 'acc-panels' ? { ...r, item: 'My panels' } : r)),
+    }
+    const inverter = reconfigure(edited, { inverterMake: 'POLYCAB' })
+    expect(inverter.subject).toBe('My subject')
+    expect(inverter.accessories[0].item).toBe('My panels')
+    expect(inverter.accessories[1].make).toBe('POLYCAB')
+    expect(inverter.kit[1].make).toBe('POLYCAB')
+
+    const watt = reconfigure(edited, { panelWatt: 612 })
+    expect(watt.accessories[0].item).toContain('612W')
+    expect(watt.subject).toBe('My subject')
+  })
+
+  it('does the same for water heaters and leaves removed rows removed', () => {
+    const p = heaterPackage()
+    const edited = { ...p, capacityNote: 'My note', accessories: p.accessories.slice(1) }
+    const next = reconfigure(edited, { heater: { ...p.heater!, make: 'Racold' } })
+    expect(next.capacityNote).toBe('My note')
+    expect(next.accessories).toHaveLength(p.accessories.length - 1)
+    expect(next.kit[0].make).toBe('Racold')
+  })
 })

@@ -60,7 +60,7 @@ export const DEFAULT_INTRO =
 export const PANEL_MAKES = ['Waaree', 'Tata', 'Redren', 'Adani']
 export const INVERTER_MAKES = ['SOLARYAAN', 'POLYCAB']
 export const CABLE_MAKES = ['POLYCAB']
-export const PANEL_WATTS = [440, 450, 535, 540, 545, 550, 555, 575, 580, 585, 590, 600, 610, 620, 650, 670, 700]
+export const PANEL_WATTS = [440, 450, 535, 540, 545, 550, 555, 575, 580, 585, 590, 600, 610, 612, 620, 650, 670, 700]
 
 const trimNum = (n: number) => String(Number(n.toFixed(2)))
 const dash = (v: string | number) => (v ? String(v) : '–')
@@ -87,6 +87,31 @@ export function applyConfig(p: Package): Package {
     ],
     capacityNote: `Total solar panel & inverter capacity: ${kit} KW`,
     accessories,
+  }
+}
+
+/**
+ * Applies a configuration change while keeping hand edits to the predefined text:
+ * a field is rewritten only when the change alters what the template would put there.
+ */
+export function reconfigure(p: Package, patch: Partial<Package>): Package {
+  const generate = (x: Package) => (x.heater ? applyHeaterConfig(x, x.heater) : applyConfig(x))
+  const next = { ...p, ...patch }
+  const before = generate(p)
+  const after = generate(next)
+  const keep = <T>(current: T, a: T, b: T): T => (a === b ? current : b)
+  const rows = <R extends { id: string }>(current: R[], a: R[], b: R[]): R[] => current.map((row) => {
+    const x = a.find((r) => r.id === row.id)
+    const y = b.find((r) => r.id === row.id)
+    if (!x || !y) return row
+    return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, keep<unknown>(v, x[k as keyof R], y[k as keyof R])])) as R
+  })
+  return {
+    ...next,
+    subject: keep(p.subject, before.subject, after.subject),
+    capacityNote: keep(p.capacityNote, before.capacityNote, after.capacityNote),
+    kit: rows(p.kit, before.kit, after.kit),
+    accessories: rows(p.accessories, before.accessories, after.accessories),
   }
 }
 

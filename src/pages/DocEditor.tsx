@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { allocateNumber, customersRepo, docsRepo, getSettings, newId, productsRepo } from '../lib/storage'
-import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, HEATER_LPD, PANEL_MAKES, PANEL_WATTS, applyConfig, applyHeaterConfig, defaultPackage, heaterPackage, maintenancePackage, newDoc, newPackage, panelsFor } from '../lib/defaults'
+import { CABLE_MAKES, INDIAN_STATES, INVERTER_MAKES, HEATER_LPD, PANEL_MAKES, PANEL_WATTS, defaultPackage, heaterPackage, maintenancePackage, newDoc, newPackage, panelsFor, reconfigure } from '../lib/defaults'
 import { computeTotals, fmtPaise, isIntraState, issueBlocker } from '../lib/totals'
 import { duplicateDoc } from '../lib/duplicate'
 import { convertToInvoice } from '../lib/convert'
@@ -363,7 +363,7 @@ function Pick({ value, options, onChange, dis }: { value: string; options: strin
 }
 
 function HeaterFields({ pkg, heater, setPkg, dis }: { pkg: NonNullable<Doc['pkg']>; heater: NonNullable<NonNullable<Doc['pkg']>['heater']>; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean }) {
-  const cfg = (p: Partial<typeof heater>) => setPkg(applyHeaterConfig(pkg, { ...heater, ...p }))
+  const cfg = (p: Partial<typeof heater>) => setPkg(reconfigure(pkg, { heater: { ...heater, ...p } }))
   return (
     <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Water heater details</div>
@@ -404,12 +404,25 @@ function MaintenanceFields({ pkg, maintenance, setPkg, dis }: { pkg: NonNullable
   )
 }
 
-/** Which cells of a row are filled in from the details above, and so cannot be typed over. */
-const AUTO_CELLS: Record<string, { item?: boolean; make?: boolean }> = {
-  'acc-heater': { item: true, make: true },
-  'acc-panels': { item: true, make: true },
-  'acc-inv': { item: true, make: true },
-  'acc-wiring': { make: true },
+/** Editable equipment table, pre-filled from the configuration. */
+function KitRows({ pkg, setPkg, dis }: { pkg: NonNullable<Doc['pkg']>; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean }) {
+  const cols = ([['item', 'Item'], ['qty', 'Qty'], ['panels', 'Panels'], ['total', 'Total capacity'], ['make', 'Make']] as const)
+    .filter(([k]) => !(pkg.heater && k === 'panels'))
+  return (
+    <div className="space-y-2">
+      <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Equipment table</div>
+      {pkg.kit.map((r, i) => (
+        <div key={r.id} className="flex flex-wrap items-end gap-2 max-sm:border-b max-sm:border-slate-200 max-sm:pb-2 sm:flex-nowrap">
+          {cols.map(([k, label]) => (
+            <Field key={k} label={label} className={k === 'item' ? 'w-full sm:flex-[3]' : 'w-[calc(50%-0.25rem)] sm:flex-1'}>
+              <input disabled={dis} className={inputCls} value={r[k]} onChange={(e) => setPkg({ kit: pkg.kit.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })} />
+            </Field>
+          ))}
+        </div>
+      ))}
+      <Field label="Capacity line"><input disabled={dis} className={inputCls} value={pkg.capacityNote} onChange={(e) => setPkg({ capacityNote: e.target.value })} /></Field>
+    </div>
+  )
 }
 
 /** Editable accessories table of a solar panel or water heater quotation. */
@@ -420,16 +433,15 @@ function AccessoryRows({ rows, setPkg, dis }: { rows: NonNullable<Doc['pkg']>['a
     <div className="space-y-2">
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">Accessories &amp; installation (item, make, amount)</div>
       {rows.map((r, i) => {
-        const auto = AUTO_CELLS[r.id]
         return (
           <div key={r.id} {...drag.row(i)} className="flex items-center gap-2 max-sm:border-b max-sm:border-slate-200 max-sm:pb-2">
             {!dis && <DragHandle label={`Item ${i + 1}`} {...drag.handle(i)} />}
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
-            <input disabled={dis || auto?.item} aria-label={`Item ${i + 1}`} placeholder="Item" className={`${inputCls} sm:flex-[2]`} value={r.item} onChange={(e) => setRow(i, { item: e.target.value })} />
-            <input disabled={dis || auto?.make} aria-label={`Make ${i + 1}`} placeholder="Make" className={`${inputCls} sm:flex-1`} value={r.make} onChange={(e) => setRow(i, { make: e.target.value })} />
+            <input disabled={dis} aria-label={`Item ${i + 1}`} placeholder="Item" className={`${inputCls} sm:flex-[2]`} value={r.item} onChange={(e) => setRow(i, { item: e.target.value })} />
+            <input disabled={dis} aria-label={`Make ${i + 1}`} placeholder="Make" className={`${inputCls} sm:flex-1`} value={r.make} onChange={(e) => setRow(i, { make: e.target.value })} />
             <input disabled={dis} aria-label={`Amount ${i + 1}`} placeholder="Amount" className={`${inputCls} sm:flex-1`} value={r.amount} onChange={(e) => setRow(i, { amount: e.target.value })} />
             </div>
-            {!dis && <button type="button" disabled={!!auto} className="text-red-600 disabled:invisible" onClick={() => setPkg({ accessories: rows.filter((_, j) => j !== i) })} aria-label="Remove row">✕</button>}
+            {!dis && <button type="button" className="text-red-600" onClick={() => setPkg({ accessories: rows.filter((_, j) => j !== i) })} aria-label="Remove row">✕</button>}
           </div>
         )
       })}
@@ -439,7 +451,7 @@ function AccessoryRows({ rows, setPkg, dis }: { rows: NonNullable<Doc['pkg']>['a
 }
 
 function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; setPkg: (p: Partial<NonNullable<Doc['pkg']>>) => void; dis: boolean; t: ReturnType<typeof computeTotals> }) {
-  const cfg = (p: Partial<NonNullable<Doc['pkg']>>) => setPkg(applyConfig({ ...pkg, ...p }))
+  const cfg = (p: Partial<NonNullable<Doc['pkg']>>) => setPkg(reconfigure(pkg, p))
   return (
     <div className="space-y-3">
       {pkg.maintenance ? <MaintenanceFields pkg={pkg} maintenance={pkg.maintenance} setPkg={setPkg} dis={dis} /> : pkg.heater ? <HeaterFields pkg={pkg} heater={pkg.heater} setPkg={setPkg} dis={dis} /> : pkg.kw !== undefined && (
@@ -462,8 +474,14 @@ function PackageEditor({ pkg, setPkg, dis, t }: { pkg: NonNullable<Doc['pkg']>; 
         </div>
       )}
       <Field label="Reference (their letter no. and date)"><input disabled={dis} placeholder="Your Letter No. ... (Dated: ...)" className={inputCls} value={pkg.reference} onChange={(e) => setPkg({ reference: e.target.value })} /></Field>
-      {!pkg.maintenance && <AccessoryRows rows={pkg.accessories} setPkg={setPkg} dis={dis} />}
-      {!pkg.maintenance && <p className="text-xs text-slate-600">Subject, introduction, equipment {pkg.heater ? 'table' : 'tables'} and payment terms are fixed in the template and fill in from the configuration above.</p>}
+      {!pkg.maintenance && <>
+        <Field label="Subject (printed as SUB:-)"><input disabled={dis} className={inputCls} value={pkg.subject} onChange={(e) => setPkg({ subject: e.target.value })} /></Field>
+        <Field label="Introduction"><textarea disabled={dis} rows={4} className={inputCls} value={pkg.intro} onChange={(e) => setPkg({ intro: e.target.value })} /></Field>
+        <KitRows pkg={pkg} setPkg={setPkg} dis={dis} />
+        <AccessoryRows rows={pkg.accessories} setPkg={setPkg} dis={dis} />
+        <Field label="Payment terms"><textarea disabled={dis} rows={2} className={inputCls} value={pkg.paymentTerms} onChange={(e) => setPkg({ paymentTerms: e.target.value })} /></Field>
+        <p className="text-xs text-slate-600">This text is pre-filled and can be edited. Changing a dropdown above rewrites only the text that depends on it.</p>
+      </>}
 
       <div className="ml-auto grid w-full grid-cols-2 sm:w-96 items-center gap-2 text-sm">
         {!pkg.heater && !pkg.maintenance && <>
