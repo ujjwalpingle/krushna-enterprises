@@ -2,9 +2,9 @@ import type { Product } from './types'
 
 /** Standard solar materials. Prices are left at 0: set them on the Products page. HSN is filled only where it was already used on your invoices. */
 export const STANDARD_PRODUCTS: Omit<Product, 'id'>[] = [
-  { name: "Solar Panel 550W", hsn: '85414300', unit: 'Nos', price: 0, gstRate: 12 },
-  { name: "Solar Panel 600W", hsn: '85414300', unit: 'Nos', price: 0, gstRate: 12 },
-  { name: "Inverter 3kW, 1-Phase", hsn: '85044090', unit: 'Nos', price: 0, gstRate: 12 },
+  { name: "Solar Panel 550W", hsn: '85414300', unit: 'Nos', price: 0, gstRate: 5 },
+  { name: "Solar Panel 600W", hsn: '85414300', unit: 'Nos', price: 0, gstRate: 5 },
+  { name: "Inverter 3kW, 1-Phase", hsn: '85044090', unit: 'Nos', price: 0, gstRate: 5 },
   { name: "Polycab DC Cable 4 sqmm", hsn: '85446090', unit: 'Mtr', price: 0, gstRate: 18 },
   { name: "Polycab AC Copper Wire 4/6 sqmm", hsn: '85446020', unit: 'Mtr', price: 0, gstRate: 18 },
   { name: "Copper-Bonded Earthing Rod 14 mm", hsn: '', unit: 'Nos', price: 0, gstRate: 18 },

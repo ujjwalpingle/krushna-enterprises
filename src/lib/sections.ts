@@ -8,7 +8,7 @@ export const SECTIONS: [Section, string][] = [
 
 /** Starting subject and item line for each section; also the single priced line behind a letter-style quotation. */
 export const SECTION_STARTERS: Record<Section, { subject: string; description: string; hsn: string; unit: string; gstRate: number }> = {
-  panel: { subject: 'Bill for solar power system', description: 'Solar power system – supply, installation & commissioning', hsn: '8541', unit: 'Nos', gstRate: 12 },
+  panel: { subject: 'Bill for solar power system', description: 'Solar power system – supply, installation & commissioning', hsn: '8541', unit: 'Nos', gstRate: 5 },
   heater: { subject: 'Bill for solar water heater', description: 'Solar water heater – supply, installation & commissioning', hsn: '8419', unit: 'Nos', gstRate: 5 },
   service: { subject: 'Bill for repair and maintenance of solar system', description: 'Repair and maintenance of solar system', hsn: '9987', unit: 'Job', gstRate: 18 },
 }

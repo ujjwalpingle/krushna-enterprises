@@ -140,7 +140,7 @@ export function newPackage(): Package {
     ],
     paymentTerms: '40% to be paid in advance for material and equipment delivery, and 60% after completion of the project.',
     total: 0,
-    gstRate: 12,
+    gstRate: 5,
   })
 }
 
